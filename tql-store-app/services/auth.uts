@@ -1,0 +1,14 @@
+import { appConfig } from '@/config/app.uts'
+import { LoginResult } from '@/models/auth.uts'
+import { request } from './http.uts'
+
+export function login(merchantNo: string, username: string, password: string): Promise<LoginResult> {
+  return request<LoginResult>({
+    url: '/api/auth/login', method: 'POST',
+    data: { merchantNo: merchantNo.trim(), username: username.trim(), password, clientType: appConfig.clientType }
+  })
+}
+
+export function logout(): Promise<any> {
+  return request<any>({ url: '/api/auth/logout', method: 'POST' })
+}

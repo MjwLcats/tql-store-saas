@@ -1,0 +1,15 @@
+import { ContentTask } from '@/models/content-task.uts'
+export function taskStatusLabel(task: ContentTask): string {
+  if (task.planStatus == 'PAUSED') return task.planStatusLabel ?? '已暂停'
+  if (task.planStatus == 'TERMINATED') return task.planStatusLabel ?? '已终止'
+  return task.stageLabel ?? ({LOCKED:'未开始',READY_TO_SHOOT:'待拍摄',SHOOTING:'拍摄中',NEEDS_REVISION:'需修改',PROCESSING:'处理中',PENDING_REVIEW:'待审核',READY_TO_PUBLISH:'待发布',COMPLETED:'已完成',EXPIRED:'已过期'} as UTSJSONObject)[task.stage ?? ''] as string ?? '待处理'
+}
+export function taskTone(task: ContentTask): string {
+  if (task.planStatus == 'PAUSED' || task.stage == 'LOCKED' || task.stage == 'NEEDS_REVISION') return 'warning'
+  if (task.planStatus == 'TERMINATED' || task.stage == 'EXPIRED') return 'danger'
+  if (task.stage == 'COMPLETED') return 'success'
+  if (task.stage == 'PROCESSING' || task.stage == 'PENDING_REVIEW') return 'muted'
+  return 'primary'
+}
+export function creationLabel(task: ContentTask): string { return task.creationMode == 'SELF_CREATED' ? '原创' : '半原创' }
+export function deadlineLabel(value?: string): string { if (value == null || value.length == 0) return '暂无截止时间'; return value.replace('T',' ').substring(5,16) + ' 截止' }

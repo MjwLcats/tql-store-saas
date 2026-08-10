@@ -1,0 +1,14 @@
+import { UxShareOptions, ShareWithSystem, ChooseAndShareVideo, UxShareResult } from '../interface.uts'
+import { buildResult } from '../unierror.uts'
+
+export const shareWithSystem: ShareWithSystem = function(options: UxShareOptions) {
+	const err = buildResult('当前平台（微信小程序）不支持系统分享面板', 'mp-weixin')
+	options.fail?.(err)
+	options.complete?.(err)
+}
+
+export const chooseAndShareVideo: ChooseAndShareVideo = function(options) {
+	const err = buildResult('当前平台（微信小程序）不支持系统分享面板', 'mp-weixin')
+	options?.fail?.(err)
+	options?.complete?.(err)
+}

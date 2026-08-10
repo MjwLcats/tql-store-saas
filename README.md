@@ -1,43 +1,29 @@
 # TQL Store SaaS
 
-同庆楼门店运营 SaaS 单体仓库，包含 Spring Cloud 后端、Vue 3 PC 端和 uni-app 移动端。
+面向连锁餐饮企业的多租户 SaaS 平台，覆盖平台治理、商家运营、门店执行、AI 内容、成本与盘点、第三方集成等业务。仓库采用多应用、多模块结构；业务功能是否拆为独立服务，以发布、扩缩容、可用性、安全和团队边界为依据，而不是按菜单数量拆分。
 
-## 目录
+## 仓库入口
 
-- `tql-store-admin`：Java 17、Spring Boot 3、Spring Cloud 多服务后端。
-- `tql-store-web`：pnpm workspace，包含平台端、商家端和共享包。
-- `tql-store-app`：Vue 3 uni-app 移动端，支持 iOS、Android 和 H5。
-- `docs`：架构、命名和本地开发文档。
-
-## 环境要求
-
-- JDK 17、Maven 3.9+
-- Node.js 20、pnpm 11.13.1
-- HBuilderX 5.15+
-- MySQL 8、Redis、Nacos
-
-## 本地地址
-
-| 应用 | 地址 |
+| 目录 | 说明 |
 | --- | --- |
-| API 网关 | `http://localhost:8080` |
-| 平台端 | `http://localhost:3100` |
-| 商家端 | `http://localhost:3101` |
+| `tql-store-admin/` | Java 17 / Spring Boot / Spring Cloud 多模块后端 |
+| `tql-store-web/` | Vue 3 + TypeScript + pnpm workspace，包含平台端和商家端 |
+| `tql-store-uniappx/` | 当前 uni-app x 移动端 |
+| `docs/` | 项目、架构、产品、研发与运维文档 |
 
-## 快速开始
+先阅读：
 
-详细初始化和启动步骤见：
+1. [项目总览与开发指南](docs/PROJECT_GUIDE.md)
+2. [文档索引与存放规范](docs/README.md)
+3. [Codex 与工程约束](AGENTS.md)
+4. [贡献流程](CONTRIBUTING.md)
 
-- [后端说明](tql-store-admin/README.md)
-- [PC 前端说明](tql-store-web/README.md)
-- [框架搭建开发文档](docs/框架搭建开发文档.md)
+## 最小启动路径
 
-本地环境变量从各子项目的 `.env.example` 复制生成，真实账号、密码和密钥不得提交到 Git。
+1. 准备 JDK 17、MySQL 8、Redis、Node.js 24、pnpm 11.13.1 和 HBuilderX。
+2. 按 `tql-store-admin/sql/init/tql_store_saas.sql` 初始化本地数据库。
+3. 启动认证、系统、运营、集成和网关服务。
+4. 在 `tql-store-web` 执行 `pnpm install`，再运行 `pnpm dev:merchant` 或 `pnpm dev:platform`。
+5. 移动端使用 HBuilderX 打开 `tql-store-uniappx`。
 
-## 协作流程
-
-功能开发从最新 `main` 创建独立分支，通过 Pull Request 合并。分支命名、提交信息、验证要求和安全约束见 [CONTRIBUTING.md](CONTRIBUTING.md)。
-
-## 安全说明
-
-仓库不保存生产凭据或真实客户数据。示例配置只用于本地开发，部署环境必须通过密钥管理或环境变量注入凭据。
+任何密码、Token、真实客户数据、上传素材、日志、依赖缓存和构建产物都不得提交到仓库。

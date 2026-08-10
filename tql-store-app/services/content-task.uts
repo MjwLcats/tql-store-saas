@@ -1,0 +1,39 @@
+import { ContentTask } from '@/models/content-task.uts'
+import { requestRaw } from './http.uts'
+
+function readOptionalString(source: UTSJSONObject, key: string): string | null {
+  const value = source[key]
+  return value == null ? null : String(value)
+}
+
+function parseContentTask(value: any): ContentTask {
+  const source = value as UTSJSONObject
+  const task = { id: String(source['id'] ?? '') } as ContentTask
+  const planName = readOptionalString(source, 'planName'); if (planName != null) task.planName = planName
+  const activityName = readOptionalString(source, 'activityName'); if (activityName != null) task.activityName = activityName
+  const taskInstruction = readOptionalString(source, 'taskInstruction'); if (taskInstruction != null) task.taskInstruction = taskInstruction
+  const actionHint = readOptionalString(source, 'actionHint'); if (actionHint != null) task.actionHint = actionHint
+  const category = readOptionalString(source, 'category'); if (category != null) task.category = category
+  const stage = readOptionalString(source, 'stage'); if (stage != null) task.stage = stage
+  const stageLabel = readOptionalString(source, 'stageLabel'); if (stageLabel != null) task.stageLabel = stageLabel
+  const planStatus = readOptionalString(source, 'planStatus'); if (planStatus != null) task.planStatus = planStatus
+  const planStatusLabel = readOptionalString(source, 'planStatusLabel'); if (planStatusLabel != null) task.planStatusLabel = planStatusLabel
+  const creationMode = readOptionalString(source, 'creationMode'); if (creationMode != null) task.creationMode = creationMode
+  const deadline = readOptionalString(source, 'deadline'); if (deadline != null) task.deadline = deadline
+  if (source['storyboardCount'] != null) task.storyboardCount = Number(source['storyboardCount'])
+  return task
+}
+
+export async function fetchContentTasks(category: string, page: number = 1, pageSize: number = 50): Promise<ContentTask[]> {
+  const data = await requestRaw({ url: '/api/operation/employee/content-tasks?category=' + category + '&page=' + page + '&pageSize=' + pageSize })
+  if (data == null) return [] as ContentTask[]
+  const rows = data as UTSJSONObject[]
+  const tasks = [] as ContentTask[]
+  for (let i = 0; i < rows.length; i++) tasks.push(parseContentTask(rows[i]))
+  return tasks
+}
+
+export async function fetchContentTask(id: string): Promise<ContentTask> {
+  const data = await requestRaw({ url: '/api/operation/employee/content-tasks/' + encodeURIComponent(id) })
+  return parseContentTask(data)
+}

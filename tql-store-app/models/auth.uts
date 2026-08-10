@@ -1,0 +1,19 @@
+export type MerchantUser = {
+  displayName?: string,
+  username?: string,
+  mobile?: string,
+  tenantName?: string,
+  primaryStoreId?: number,
+  primaryStoreName?: string,
+  storeId?: number,
+  storeName?: string,
+  storeIds?: number[]
+}
+
+export type LoginResult = {
+  token: string,
+  expiresIn?: number,
+  user: MerchantUser
+}
+
+export type Session = { user: MerchantUser, expiresAt: number }

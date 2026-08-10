@@ -1,0 +1,71 @@
+<template>
+  <view class="task-page">
+    <view class="page-top">
+      <view class="page-top-safe-area" :style="'height:'+statusBarHeight+'px'"></view>
+      <view class="page-top-row"><button class="back-button" @click="goBack">‹</button><view class="heading-copy"><text class="page-title">AI短视频任务</text><text class="page-subtitle">后台发布计划下发后，在这里完成拍摄、发布和回传</text></view></view>
+    </view>
+
+    <view class="page-content-safe-area" :style="'height:'+statusBarHeight+'px'"></view>
+
+    <view class="summary-card">
+      <view class="summary-main"><text class="summary-number">{{visible.length}}</text><text class="summary-label">{{currentFilterLabel}}</text></view>
+      <text class="summary-copy">任务数据来自后台员工内容任务接口，状态与执行步骤保持一致</text>
+    </view>
+
+    <view class="task-filters">
+      <scroll-view class="filter-scroll" scroll-x><view class="filter-row"><button v-for="item in categories" :key="item.value" class="filter-pill" :class="category==item.value?'filter-pill--active':''" @click="change(item.value)">{{item.label}}</button></view></scroll-view>
+      <view class="search-box"><text class="search-mark">⌕</text><input v-model="keyword" class="search-input" placeholder="搜索计划、活动或任务文案"/><button v-if="keyword.length>0" class="clear-button" @click="keyword=''">×</button></view>
+    </view>
+
+    <view v-if="loading" class="state-card"><text class="state-title">正在加载任务</text><text class="state-copy">正在同步后台下发的最新计划</text></view>
+    <view v-else-if="error.length>0" class="state-card"><text class="state-icon">!</text><text class="state-title">任务加载失败</text><text class="state-copy">{{error}}</text><button class="state-button" @click="load">重新加载</button></view>
+    <view v-else-if="visible.length==0" class="state-card"><text class="empty-mark">✓</text><text class="state-title">{{emptyTitle}}</text><text class="state-copy">后台下发新的短视频发布计划后，会自动出现在这里</text></view>
+    <view v-else class="task-list">
+      <button v-for="task in visible" :key="String(task.id)" class="task-card" @click="open(task)">
+        <view class="card-head"><text class="activity-name">{{task.activityName??'AI短视频'}}</text><text class="stage-tag" :class="'stage-tag--'+taskTone(task)">{{taskStatusLabel(task)}}</text></view>
+        <view class="task-name-line"><text class="task-name">{{task.planName??'未命名任务'}}</text><text class="creation-tag">{{creationLabel(task)}}</text></view>
+        <text class="task-instruction">{{task.taskInstruction??'暂无任务说明'}}</text>
+        <view class="task-meta"><text class="deadline">{{deadlineLabel(task.deadline)}}</text><text class="task-arrow">›</text></view>
+        <view class="next-step"><text class="next-step-label">下一步</text><text class="next-step-value">{{task.actionHint??'查看任务要求并开始执行'}}</text></view>
+      </button>
+    </view>
+    <view class="page-bottom-safe-area" :style="'height:'+safeBottom+'px'"></view>
+    <app-tab-bar :active-index="2" :safe-bottom="safeBottom" @change="changeMain"/>
+  </view>
+</template>
+
+<script lang="uts">
+import AppTabBar from '@/components/app-tab-bar/app-tab-bar.uvue'
+import { ContentTask } from '@/models/content-task.uts'
+import { fetchContentTasks } from '@/services/content-task.uts'
+import { creationLabel, deadlineLabel, taskStatusLabel, taskTone } from '@/utils/content-task.uts'
+import { getWindowInsets } from '@/utils/window-insets.uts'
+import { getToken } from '@/repositories/session.uts'
+
+export default {
+  components:{AppTabBar},
+  data(){return{category:'TODO',keyword:'',loading:true,error:'',tasks:[] as ContentTask[],statusBarHeight:0,safeBottom:0,categories:[{label:'全部',value:'ALL'},{label:'待完成',value:'TODO'},{label:'处理中',value:'PROCESSING'},{label:'已完成',value:'COMPLETED'},{label:'异常',value:'EXCEPTION'}]}},
+  computed:{
+    visible():ContentTask[]{const k=this.keyword.trim().toLowerCase();if(k.length==0)return this.tasks;return this.tasks.filter((t:ContentTask)=>((t.planName??'')+(t.activityName??'')+(t.taskInstruction??'')).toLowerCase().includes(k))},
+    currentFilterLabel():string{for(let i=0;i<this.categories.length;i++){if(this.categories[i].value==this.category)return this.categories[i].label}return '全部'},
+    emptyTitle():string{if(this.keyword.length>0)return '没有找到匹配的任务';return this.category=='TODO'?'当前没有待完成任务':'该分类下暂无任务'}
+  },
+  onLoad(q:UTSJSONObject){this.syncWindowInsets();const requested=(q['category'] as string|null)??'TODO';for(let i=0;i<this.categories.length;i++){if(this.categories[i].value==requested)this.category=requested}this.load()},
+  onReady(){this.syncWindowInsets();setTimeout(()=>this.syncWindowInsets(),80)},
+  onPullDownRefresh(){this.load().finally(()=>uni.stopPullDownRefresh())},
+  methods:{
+    creationLabel,deadlineLabel,taskStatusLabel,taskTone,
+    syncWindowInsets(){const insets=getWindowInsets();this.statusBarHeight=insets.statusBarHeight;this.safeBottom=insets.bottom},
+    async load(){this.loading=true;this.error='';try{this.tasks=await fetchContentTasks(this.category)}catch(e:any){if(getToken().length==0){uni.reLaunch({url:'/pages/index/index'});return}this.error=e.message??'请检查网络后重试'}finally{this.loading=false}},
+    change(v:string){if(v==this.category)return;this.category=v;this.keyword='';this.load()},
+    open(t:ContentTask){uni.navigateTo({url:'/pages/content-tasks/detail?id='+t.id})},
+    goBack(){uni.navigateBack({fail:()=>uni.reLaunch({url:'/pages/home/index?tab=2'})})},
+    changeMain(i:number){if(i==2)return;uni.reLaunch({url:'/pages/home/index?tab='+i})}
+  }
+}
+</script>
+<style>.task-instruction{height:76rpx}</style>
+
+<style>
+.task-page{box-sizing:border-box;padding-top:140rpx;padding-right:32rpx;padding-bottom:150rpx;padding-left:32rpx;background:#f5f6f7;color:#1d2129;font-family:"PingFang SC","Microsoft YaHei",sans-serif}.page-content-safe-area,.page-top-safe-area,.page-bottom-safe-area{height:0}.page-top{position:fixed;z-index:60;top:0;right:0;left:0;background:#f5f6f7}.page-top-row{box-sizing:border-box;height:112rpx;padding-top:18rpx;padding-right:32rpx;padding-bottom:18rpx;padding-left:32rpx;flex-direction:row;align-items:center}.back-button{width:64rpx;height:64rpx;margin:0 16rpx 0 0;padding:0;border-width:0;border-radius:12rpx;background:#fff;color:#1d2129;font-size:48rpx;line-height:58rpx}.heading-copy{flex:1}.page-title{font-size:40rpx;font-weight:650}.page-subtitle{margin-top:8rpx;color:#4e5969;font-size:24rpx}.summary-card{margin-top:32rpx;padding:32rpx;border-radius:16rpx;background:#fff}.summary-main{flex-direction:row;align-items:flex-end}.summary-number{color:#165dff;font-size:56rpx;font-weight:700;line-height:56rpx}.summary-label{margin-left:12rpx;font-size:28rpx;font-weight:600}.summary-copy{margin-top:16rpx;color:#86909c;font-size:24rpx;line-height:36rpx}.task-filters{margin:24rpx -32rpx 0;padding:16rpx 32rpx 18rpx;background:#f5f6f7}.filter-scroll{width:100%;height:66rpx}.filter-row{height:64rpx;flex-direction:row}.filter-pill{flex-shrink:0;height:64rpx;margin:0 12rpx 0 0;padding:0 24rpx;border-width:0;border-radius:12rpx;background:#fff;color:#4e5969;font-size:24rpx;line-height:64rpx}.filter-pill--active{background:#165dff;color:#fff;font-weight:600}.search-box{height:80rpx;margin-top:16rpx;padding:0 24rpx;border-radius:12rpx;background:#fff;flex-direction:row;align-items:center}.search-mark{color:#86909c;font-size:34rpx}.search-input{flex:1;height:80rpx;margin-left:16rpx;color:#1d2129;font-size:26rpx}.clear-button{width:48rpx;height:48rpx;margin:0;padding:0;border-width:0;border-radius:24rpx;background:#f2f3f5;color:#86909c;font-size:30rpx;line-height:45rpx}.task-list{margin-top:24rpx}.task-card{box-sizing:border-box;width:100%;margin:0 0 24rpx;padding:32rpx;border-width:0;border-radius:16rpx;background:#fff;text-align:left}.card-head,.task-meta,.task-name-line,.next-step{flex-direction:row;align-items:center}.card-head,.task-meta{justify-content:space-between}.activity-name{flex:1;color:#86909c;font-size:22rpx}.stage-tag{margin-left:16rpx;padding:8rpx 12rpx;border-radius:8rpx;font-size:20rpx}.stage-tag--primary{background:#e8f3ff;color:#165dff}.stage-tag--warning{background:#fff7e8;color:#ff7d00}.stage-tag--success{background:#e8ffea;color:#00b42a}.stage-tag--danger{background:#fff1f0;color:#f53f3f}.stage-tag--muted{background:#f2f3f5;color:#4e5969}.task-name-line{margin-top:20rpx}.task-name{font-size:32rpx;font-weight:650}.creation-tag{margin-left:12rpx;padding:6rpx 10rpx;border:1rpx solid #bed4ff;border-radius:8rpx;background:#f2f7ff;color:#165dff;font-size:19rpx}.task-instruction{margin-top:12rpx;overflow:hidden;color:#4e5969;font-size:24rpx;line-height:38rpx;lines:2;text-overflow:ellipsis}.task-meta{margin-top:20rpx}.deadline{color:#86909c;font-size:22rpx}.task-arrow{color:#c9cdd4;font-size:34rpx}.next-step{margin-top:20rpx;padding:20rpx;border-radius:12rpx;background:#f7f8fa}.next-step-label{color:#165dff;font-size:24rpx;font-weight:600}.next-step-value{flex:1;margin-left:16rpx;color:#4e5969;font-size:24rpx}.state-card{margin-top:32rpx;padding:80rpx 32rpx;border-radius:16rpx;background:#fff;align-items:center}.state-icon,.empty-mark{width:72rpx;height:72rpx;border-radius:36rpx;background:#fff1f0;color:#f53f3f;font-size:34rpx;font-weight:700;line-height:72rpx;text-align:center}.empty-mark{background:#e8ffea;color:#00b42a}.state-title{margin-top:24rpx;font-size:28rpx;font-weight:600}.state-copy{margin-top:12rpx;color:#86909c;font-size:24rpx;text-align:center}.state-button{height:72rpx;margin-top:28rpx;padding:0 32rpx;border-width:0;border-radius:12rpx;background:#165dff;color:#fff;font-size:24rpx;line-height:72rpx}
+</style>

@@ -1,0 +1,23 @@
+{
+  "packages\\config\\src\\theme.css::important-style": 4,
+  "packages\\ui\\src\\business\\OrganizationTree.vue::important-style": 3,
+  "packages\\ui\\src\\components\\BrandMark.vue::raw-hex-color": 5,
+  "packages\\ui\\src\\components\\OrganizationCollapseNode.vue::raw-hex-color": 12,
+  "packages\\ui\\src\\layout\\AppShell.vue::important-style": 4,
+  "packages\\ui\\src\\pages\\AiContentWorkspacePage.vue::raw-hex-color": 168,
+  "packages\\ui\\src\\pages\\AiContentWorkspacePage.vue::important-style": 15,
+  "packages\\ui\\src\\pages\\CostBomPage.vue::raw-hex-color": 4,
+  "packages\\ui\\src\\pages\\CostBomPage.vue::inline-style": 8,
+  "packages\\ui\\src\\pages\\CostMasterDataPage.vue::inline-style": 2,
+  "packages\\ui\\src\\pages\\IntegrationSyncPage.vue::inline-style": 1,
+  "packages\\ui\\src\\pages\\InventoryTaskPage.vue::raw-hex-color": 2,
+  "packages\\ui\\src\\pages\\InventoryTaskPage.vue::inline-style": 4,
+  "packages\\ui\\src\\pages\\KingdeeOutboundPage.vue::inline-style": 5,
+  "packages\\ui\\src\\pages\\LoginPage.vue::raw-hex-color": 15,
+  "packages\\ui\\src\\pages\\MenuManagementPage.vue::important-style": 1,
+  "packages\\ui\\src\\pages\\RoleManagementPage.vue::raw-hex-color": 5,
+  "packages\\ui\\src\\pages\\StoreMappingPage.vue::inline-style": 2,
+  "packages\\ui\\src\\pages\\SystemStorePage.vue::raw-hex-color": 5,
+  "packages\\ui\\src\\styles\\cost-workspace.css::raw-hex-color": 7,
+  "packages\\ui\\src\\styles\\cost-workspace.css::important-style": 2
+}

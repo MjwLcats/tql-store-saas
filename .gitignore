@@ -18,8 +18,8 @@ Thumbs.db
 .pnpm-store/
 *.tsbuildinfo
 
-# Local AI/agent instructions may reference machine-specific resources
-/AGENTS.md
+# Repository AI/agent instructions are versioned; machine-local overrides stay ignored.
+AGENTS.local.md
 
 # Dependencies and build outputs
 node_modules
@@ -36,6 +36,7 @@ logs/
 tmp/
 temp/
 uploads/
+/tql-store-admin/data/
 
 # Local environment files and secrets
 .env

@@ -1,0 +1,15 @@
+export type SystemShareOptions={title:string,text?:string,url?:string,videoPath?:string,remoteUrl?:string}
+// #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
+import*as nativeShare from '@/uni_modules/uts-share-system'
+// #endif
+export async function shareVideo(options:SystemShareOptions):Promise<void>{
+// #ifdef WEB
+const data=new UTSJSONObject();data['title']=options.title;data['text']=options.text??'';if(options.url!=null)data['url']=options.url
+const shareSource=options.videoPath!=null&&options.videoPath!.length>0?options.videoPath!:options.remoteUrl
+if(shareSource!=null&&shareSource!.length>0){try{const response=await fetch(shareSource!);const blob=await response.blob();const file=new File([blob],'tql-video.mp4',{type:blob.type.length>0?blob.type:'video/mp4'});const files=[file];if(navigator.canShare!=null&&navigator.canShare({files})){await navigator.share({title:options.title,text:options.text??'',files});return}}catch(e){}}
+if(navigator.share!=null){await navigator.share(data);return}if(options.url!=null){await navigator.clipboard.writeText(options.url!);uni.showToast({title:'链接已复制',icon:'success'});return}throw new Error('当前浏览器不支持系统分享')
+// #endif
+// #ifndef WEB
+return new Promise<void>((resolve,reject)=>nativeShare.shareWithSystem({type:'video',title:options.title,summary:options.text,videoUrl:options.videoPath,remoteUrl:options.remoteUrl,success:()=>resolve(),fail:(e)=>reject(new Error(e.errMsg))}as nativeShare.UxShareOptions))
+// #endif
+}

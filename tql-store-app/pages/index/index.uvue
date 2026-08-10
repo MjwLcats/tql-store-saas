@@ -1,0 +1,59 @@
+<template>
+  <view class="page">
+    <view class="glow"></view>
+    <view class="panel">
+      <text class="title">欢迎登录</text>
+      <text class="subtitle">同庆楼门店运营平台</text>
+      <view class="form">
+        <view class="field" :class="active == 'merchant' ? 'field--active' : ''">
+          <image class="icon" src="/static/icons/merchant.svg" mode="aspectFit" />
+          <input v-model="merchantNo" class="input" maxlength="64" placeholder="请输入商户号" @focus="active='merchant'" @blur="active=''" />
+        </view>
+        <view class="field" :class="active == 'account' ? 'field--active' : ''">
+          <image class="icon" src="/static/icons/user.svg" mode="aspectFit" />
+          <input v-model="username" class="input" maxlength="64" placeholder="请输入用户名" @focus="active='account'" @blur="active=''" />
+        </view>
+        <view class="field" :class="active == 'password' ? 'field--active' : ''">
+          <image class="icon" src="/static/icons/lock.svg" mode="aspectFit" />
+          <input v-model="password" class="input" maxlength="32" :password="!passwordVisible" placeholder="请输入密码" confirm-type="done" @focus="active='password'" @blur="active=''" @confirm="submit" />
+          <button class="eye" @click="passwordVisible=!passwordVisible"><image class="eye-image" :src="passwordVisible?'/static/icons/eye-off.svg':'/static/icons/eye.svg'" mode="aspectFit" /></button>
+        </view>
+        <button class="forgot" @click="forgot">忘记密码</button>
+        <button class="submit" :disabled="loading" :class="loading ? 'submit--disabled' : ''" @click="submit">{{loading ? '登录中' : '登录'}}</button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script lang="uts">
+import { login } from '@/services/auth.uts'
+import { getSession, saveSession } from '@/repositories/session.uts'
+
+export default {
+  data() { return { merchantNo: '', username: '', password: '', active: '', passwordVisible: false, loading: false } },
+  onLoad() { if (getSession() != null) uni.reLaunch({ url: '/pages/home/index' }) },
+  methods: {
+    async submit() {
+      if (this.loading) return
+      if (this.merchantNo.trim().length == 0) return uni.showToast({ title: '请输入商户号', icon: 'none' })
+      if (this.username.trim().length == 0) return uni.showToast({ title: '请输入用户名', icon: 'none' })
+      if (this.password.length == 0) return uni.showToast({ title: '请输入密码', icon: 'none' })
+      this.loading = true
+      try {
+        const result = await login(this.merchantNo, this.username, this.password)
+        saveSession(result)
+        uni.showToast({ title: result.user.displayName != null ? '欢迎回来，' + result.user.displayName : '登录成功', icon: 'success', duration: 900 })
+        setTimeout(() => uni.reLaunch({ url: '/pages/home/index' }), 420)
+      } catch (error: any) {
+        uni.showToast({ title: error.message ?? '登录失败，请稍后重试', icon: 'none' })
+      } finally { this.loading = false }
+    },
+    forgot() { uni.showToast({ title: '找回功能待接入', icon: 'none' }) }
+  }
+}
+</script>
+
+<style>
+.page{position:relative;height:100%;overflow:hidden;background:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif}.glow{position:absolute;top:-230rpx;right:-300rpx;width:900rpx;height:700rpx;background:#f2f6ff}.panel{position:relative;box-sizing:border-box;width:100%;max-width:820rpx;margin:0 auto;padding:292rpx 64rpx 80rpx}.title{font-size:58rpx;font-weight:600;line-height:72rpx;color:#1d2129}.subtitle{margin-top:18rpx;font-size:28rpx;line-height:42rpx;color:#86909c}.form{margin-top:68rpx}.field{flex-direction:row;align-items:center;box-sizing:border-box;height:108rpx;margin-bottom:28rpx;padding:0 30rpx;border:2rpx solid #e5e6eb;border-radius:20rpx;background:#fff}.field--active{border-color:#4080ff;box-shadow:0 0 0 5rpx rgba(64,128,255,.07)}.icon{width:46rpx;margin-right:18rpx;color:#86909c;font-size:24rpx}.input{flex:1;height:108rpx;color:#1d2129;font-size:30rpx}.eye,.forgot{margin:0;padding:0;border-width:0;background:transparent;color:#165dff;font-size:24rpx}.eye{width:70rpx;height:72rpx;line-height:72rpx}.forgot{align-self:flex-end;height:56rpx;line-height:56rpx}.submit{height:100rpx;margin-top:44rpx;border-radius:20rpx;background:#165dff;color:#fff;font-size:31rpx;line-height:100rpx;box-shadow:0 8rpx 20rpx rgba(22,93,255,.1)}.submit--disabled{background:#94bfff;box-shadow:none}
+.icon{width:40rpx;height:40rpx;margin-right:24rpx}.eye{width:64rpx;height:72rpx;align-items:center;justify-content:center}.eye-image{width:42rpx;height:42rpx}.glow{top:0;right:0;width:100%;height:700rpx;background:#f2f6ff}.submit{margin-top:44rpx}
+</style>

@@ -1,0 +1,12 @@
+<template><view class="wrap"><view class="bar"><view v-for="(item,index) in tabs" :key="item" class="item" @click="select(index)"><text class="label" :class="activeIndex==index?'active':''">{{item}}</text></view></view><view class="tab-safe-area" :style="'height:'+bottomInset+'px'"></view></view></template>
+<script lang="uts">
+import { getWindowInsets } from '@/utils/window-insets.uts'
+export default {
+  props:{activeIndex:{type:Number,default:0},safeBottom:{type:Number,default:-1}},
+  data(){return{tabs:['首页','分析','任务','应用','我的'],detectedBottom:0}},
+  computed:{bottomInset():number{return this.safeBottom>=0?this.safeBottom:this.detectedBottom}},
+  mounted(){this.refreshInsets();setTimeout(()=>this.refreshInsets(),80)},
+  methods:{refreshInsets(){this.detectedBottom=getWindowInsets().bottom},select(index:number){if(index!=this.activeIndex)this.$emit('change',index)}}
+}
+</script>
+<style>.wrap{position:fixed;z-index:99;left:0;right:0;bottom:0;border-top:1rpx solid #eef0f3;background:#fff}.bar{height:112rpx;flex-direction:row}.tab-safe-area{height:0}.item{flex:1;min-height:88rpx;align-items:center;justify-content:center}.label{font-size:25rpx;color:#666a72}.active{font-weight:600;color:#165dff}</style>

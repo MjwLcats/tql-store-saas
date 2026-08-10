@@ -1,0 +1,22 @@
+export type ApiProfile = 'company' | 'home' | 'local'
+
+// 本地联调默认访问当前开发机；发布包必须显式改为测试/生产 HTTPS 地址。
+const ACTIVE_PROFILE: ApiProfile = 'local'
+
+const profiles = new Map<ApiProfile, string>()
+profiles.set('company', 'http://10.10.5.44:8080')
+profiles.set('home', 'http://172.20.10.6:8080')
+profiles.set('local', 'http://10.10.5.144:8080')
+
+let apiBaseUrl = profiles.get(ACTIVE_PROFILE) ?? 'http://127.0.0.1:8080'
+// Web 本地调试通过 Vite 同源代理访问，避免浏览器 CORS 预检拦截；App 仍直连局域网网关。
+// #ifdef WEB
+apiBaseUrl = ''
+// #endif
+
+export const appConfig = {
+  apiProfile: ACTIVE_PROFILE,
+  apiBaseUrl,
+  clientType: 'MERCHANT',
+  requestTimeout: 12000
+}

@@ -1,0 +1,51 @@
+// 插件对外暴露的 API 声明（契约）
+// 各平台 index.uts 实现必须与这里的类型保持一致
+
+export type UxShareType = 'text' | 'link' | 'image' | 'video' | 'file'
+
+export type UxShareResult = {
+	errMsg : string,
+	// 平台相关附加信息（如安卓/iOS/鸿蒙的原始返回）
+	platform ?: string
+}
+
+export type UxShareOptions = {
+	// 分享类型
+	type : UxShareType,
+	// 标题
+	title ?: string,
+	// 描述 / 文本内容（text 类型使用）
+	summary ?: string,
+	// 链接地址（link 类型使用）
+	href ?: string,
+	// 图片本地路径（image 类型使用），支持本地绝对路径或 /static 资源路径
+	imageUrl ?: string,
+	// 视频本地路径（video 类型使用），支持本地绝对路径或 /static 资源路径
+	videoUrl ?: string,
+	// 普通文件本地路径（file 类型使用）
+	filePath ?: string,
+	// 远程文件地址（http/https）。设置后插件会先下载到本地临时目录，再用下载后的本地路径走分享流程
+	remoteUrl ?: string,
+	success ?: (res : UxShareResult) => void,
+	fail ?: (res : UxShareResult) => void,
+	complete ?: (res : UxShareResult) => void
+}
+
+// 统一分享入口
+export type ShareWithSystem = (options : UxShareOptions) => void
+
+// 选择视频参数类型
+export type ChooseAndShareVideoOptions = {
+	title ?: string,
+	success ?: (res : UxShareResult) => void,
+	fail ?: (res : UxShareResult) => void,
+	complete ?: (res : UxShareResult) => void
+}
+
+// 选择视频并调用系统分享（内部使用 uni.chooseVideo 选择本地视频）
+export type ChooseAndShareVideo = (options ?: ChooseAndShareVideoOptions) => void
+
+// 下载远程文件到本地后调用系统分享（内部使用 uni.downloadFile）
+// 复用 UxShareOptions，remoteUrl 为必填语义（见下方类型约束）
+export type ShareRemoteFileOptions = UxShareOptions
+export type ShareRemoteFile = (options : ShareRemoteFileOptions) => void

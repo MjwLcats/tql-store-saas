@@ -1,0 +1,8 @@
+---
+description: TQL Store frontend design and implementation rules
+alwaysApply: true
+---
+
+前端任务必须遵守 `TQL-前端设计体系-V1.0`。
+
+先判断 P01～P08 页面模板，再读取对应规范。优先复用业务组件和标准页面；禁止自由创造页面结构、重复标题、大面积渐变、多层卡片和重复造组件。完成后按页面审查规范自检。

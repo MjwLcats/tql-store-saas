@@ -1,0 +1,302 @@
+import { UxShareOptions, ShareWithSystem, ChooseAndShareVideo } from '../interface.uts'
+import { buildResult } from '../unierror.uts'
+import { UTSAndroid } from 'io.dcloud.uts'
+
+import Intent from 'android.content.Intent'
+import File from 'java.io.File'
+import Uri from 'android.net.Uri'
+import FileProvider from 'androidx.core.content.FileProvider'
+import System from 'java.lang.System'
+
+const AUTHORITY_SUFFIX = '.utsShareSystem.fileprovider'
+
+function buildAuthority(): string {
+	return UTSAndroid.getAppContext()!.getPackageName() + AUTHORITY_SUFFIX
+}
+
+// 把可能的 /static 资源路径或绝对路径解析为可访问的 File
+function resolveFile(path: string): File {
+	let file = new File(path)
+	if (file.exists()) {
+		return file
+	}
+	file = new File(UTSAndroid.getResourcePath(path))
+	if (file.exists()) {
+		return file
+	}
+	return new File(UTSAndroid.convert2AbsFullPath(path))
+}
+
+// 把文件复制到应用 cache 目录，确保 FileProvider 能授权访问（部分下载目录不在 paths 内）
+function copyToCacheIfNeeded(src: File): File {
+	const cacheDir = UTSAndroid.getAppContext()!.getCacheDir()
+	if (cacheDir == null) {
+		return src
+	}
+	const dst = new File(cacheDir, 'uts_share_' + System.currentTimeMillis().toInt() + '_' + src.getName())
+	try {
+		const inStream = new java.io.FileInputStream(src)
+		const outStream = new java.io.FileOutputStream(dst)
+		const buffer = new ByteArray(8192)
+		let read = inStream.read(buffer)
+		while (read > 0) {
+			outStream.write(buffer, 0, read)
+			read = inStream.read(buffer)
+		}
+		inStream.close()
+		outStream.close()
+		if (dst.exists() && dst.length() > 0) {
+			return dst
+		}
+	} catch (e) {
+		// 复制失败则回退到原文件
+	}
+	return src
+}
+
+function shareLocal(options: UxShareOptions, file: File) {
+	if (!file.exists()) {
+		const err = buildResult('文件不存在: ' + file.getAbsolutePath(), 'android')
+		options.fail?.(err)
+		options.complete?.(err)
+		return
+	}
+
+	const safeFile = copyToCacheIfNeeded(file)
+	const uri = FileProvider.getUriForFile(UTSAndroid.getAppContext()!, buildAuthority(), safeFile)
+
+	const action = new Intent()
+	action.setAction(Intent.ACTION_SEND)
+	action.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+	action.putExtra(Intent.EXTRA_STREAM, uri)
+	action.setType(resolveMimeType(options.type, safeFile))
+
+	if (options.title != null && options.title != '') {
+		action.putExtra(Intent.EXTRA_TITLE, options.title)
+	}
+	if (options.summary != null && options.summary != '') {
+		action.putExtra(Intent.EXTRA_TEXT, options.summary)
+	}
+
+	const chooser = Intent.createChooser(action, options.title ?? '分享')
+	UTSAndroid.getUniActivity()!.startActivity(chooser)
+
+	const res = buildResult('shareWithSystem:success', 'android')
+	options.success?.(res)
+	options.complete?.(res)
+}
+
+function resolveMimeType(type: string, file: File): string {
+	const name = file.getName().toLowerCase()
+	if (type == 'video') return 'video/*'
+	if (type == 'image') return 'image/*'
+	if (type == 'file') {
+		if (name.endsWith('.zip')) return 'application/zip'
+		if (name.endsWith('.pdf')) return 'application/pdf'
+		if (name.endsWith('.mp3') || name.endsWith('.aac') || name.endsWith('.wav')) return 'audio/*'
+		return '*/*'
+	}
+	return '*/*'
+}
+
+export const shareWithSystem: ShareWithSystem = function(options: UxShareOptions) {
+	// 远程文件：先下载到本地再分享
+	if (options.remoteUrl != null && options.remoteUrl != '') {
+		downloadThenShare(options)
+		return
+	}
+
+	let file: File | null = null
+	if (options.type == 'video') {
+		if (options.videoUrl == null) {
+			const err = buildResult('videoUrl 不能为空', 'android')
+			options.fail?.(err)
+			options.complete?.(err)
+			return
+		}
+		file = resolveFile(options.videoUrl!)
+	} else if (options.type == 'image') {
+		if (options.imageUrl == null) {
+			const err = buildResult('imageUrl 不能为空', 'android')
+			options.fail?.(err)
+			options.complete?.(err)
+			return
+		}
+		file = resolveFile(options.imageUrl!)
+	} else if (options.type == 'file') {
+		if (options.filePath == null) {
+			const err = buildResult('filePath 不能为空', 'android')
+			options.fail?.(err)
+			options.complete?.(err)
+			return
+		}
+		file = resolveFile(options.filePath!)
+	} else {
+		// 文本 / 链接：直接通过 EXTRA_TEXT 分享，无需文件
+		shareText(options)
+		return
+	}
+
+	shareLocal(options, file!)
+}
+
+function shareText(options: UxShareOptions) {
+	let content = options.summary ?? ''
+	if (options.type == 'link' && options.href != null) {
+		content = (content != '' ? content + '\n' : '') + options.href
+	}
+
+	const action = new Intent()
+	action.setAction(Intent.ACTION_SEND)
+	action.setType('text/plain')
+	action.putExtra(Intent.EXTRA_TEXT, content)
+	if (options.title != null && options.title != '') {
+		action.putExtra(Intent.EXTRA_TITLE, options.title)
+	}
+
+	UTSAndroid.getUniActivity()!.startActivity(Intent.createChooser(action, options.title ?? '分享'))
+	const res = buildResult('shareWithSystem:success', 'android')
+	options.success?.(res)
+	options.complete?.(res)
+}
+
+function downloadThenShare(options: UxShareOptions) {
+	uni.downloadFile({
+		url: options.remoteUrl!,
+		success: (res) => {
+			if (res.statusCode != 200) {
+				const err = buildResult('下载失败，状态码: ' + res.statusCode, 'android')
+				options.fail?.(err)
+				options.complete?.(err)
+				return
+			}
+			const localPath = res.tempFilePath
+			const localOptions: UxShareOptions = {
+				type: options.type,
+				title: options.title,
+				summary: options.summary,
+				href: options.href,
+				imageUrl: options.imageUrl,
+				videoUrl: options.videoUrl,
+				filePath: options.filePath,
+				remoteUrl: '',
+				success: options.success,
+				fail: options.fail,
+				complete: options.complete
+			}
+			if (options.type == 'video') {
+				localOptions.videoUrl = localPath
+			} else if (options.type == 'image') {
+				localOptions.imageUrl = localPath
+			} else if (options.type == 'file') {
+				localOptions.filePath = localPath
+			}
+			shareWithSystem(localOptions)
+		},
+		fail: (err) => {
+			const e = buildResult('下载失败: ' + err.errMsg, 'android')
+			options.fail?.(e)
+			options.complete?.(e)
+		}
+	})
+}
+
+const CHOOSE_VIDEO_REQUEST_CODE: Int = 90001
+
+export const chooseAndShareVideo: ChooseAndShareVideo = function(options) {
+	const activity = UTSAndroid.getUniActivity()
+	if (activity == null) {
+		const e = buildResult('无法获取当前 Activity', 'android')
+		options?.fail?.(e)
+		options?.complete?.(e)
+		return
+	}
+
+	let chooseVideoCallback: ((requestCode: Int, resultCode: Int, data: Intent | null) => void) | null = null
+	chooseVideoCallback = (requestCode: Int, resultCode: Int, data: Intent | null): void => {
+		UTSAndroid.offAppActivityResult(chooseVideoCallback!)
+		if (requestCode != CHOOSE_VIDEO_REQUEST_CODE) {
+			return
+		}
+		if (resultCode != -1) { // Activity.RESULT_OK = -1
+			const e = buildResult('取消选择视频', 'android')
+			options?.fail?.(e)
+			options?.complete?.(e)
+			return
+		}
+		if (data == null) {
+			const e = buildResult('选择视频失败: 无返回数据', 'android')
+			options?.fail?.(e)
+			options?.complete?.(e)
+			return
+		}
+		const uri = data.getData()
+		if (uri == null) {
+			const e = buildResult('选择视频失败: 无法读取视频', 'android')
+			options?.fail?.(e)
+			options?.complete?.(e)
+			return
+		}
+		const videoPath = resolveContentUriPath(uri)
+		if (videoPath == null || videoPath == '') {
+			const e = buildResult('选择视频失败: 路径解析失败', 'android')
+			options?.fail?.(e)
+			options?.complete?.(e)
+			return
+		}
+		shareWithSystem({
+			type: 'video',
+			videoUrl: videoPath,
+			title: options?.title ?? '',
+			success: (r) => { options?.success?.(r) },
+			fail: (r) => { options?.fail?.(r) },
+			complete: (r) => { options?.complete?.(r) }
+		})
+	}
+	UTSAndroid.onAppActivityResult(chooseVideoCallback!)
+
+	const intent = new Intent(Intent.ACTION_PICK)
+	intent.setType("video/*")
+	activity.startActivityForResult(Intent.createChooser(intent, options?.title ?? '选择视频'), CHOOSE_VIDEO_REQUEST_CODE)
+}
+
+// 将 content:// Uri 解析为可访问的本地文件路径
+function resolveContentUriPath(uri: Uri): string {
+	const context = UTSAndroid.getAppContext()
+	if (context == null) {
+		return ''
+	}
+	// 已是 file:// 或绝对路径
+	if (uri.getScheme() == 'file') {
+		return uri.getPath() ?? ''
+	}
+	// 通过 ContentResolver 复制到应用 cache 目录
+	const resolver = context.getContentResolver()
+	const name = 'uts_share_video_' + System.currentTimeMillis().toInt() + '.mp4'
+	const cacheDir = context.getCacheDir()
+	if (cacheDir == null) {
+		return ''
+	}
+	const dst = new File(cacheDir, name)
+	try {
+		const inStream = resolver.openInputStream(uri)
+		if (inStream == null) {
+			return ''
+		}
+		const outStream = new java.io.FileOutputStream(dst)
+		const buffer = new ByteArray(8192)
+		let read = inStream.read(buffer)
+		while (read > 0) {
+			outStream.write(buffer, 0, read)
+			read = inStream.read(buffer)
+		}
+		inStream.close()
+		outStream.close()
+		if (dst.exists() && dst.length() > 0) {
+			return dst.getAbsolutePath()
+		}
+	} catch (e) {
+		// 解析失败
+	}
+	return ''
+}

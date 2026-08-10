@@ -1,0 +1,33 @@
+<template><slot /></template>
+<script lang="uts">
+import { shareVideo } from '@/platform/system-share.uts'
+export default {
+  data(){return{firstBackTime:0}},
+  onLaunch(){
+    uni.$on('system-share:video', async (path:string)=>{
+      try{await shareVideo({title:'同庆楼短视频',text:'请使用目标平台完成发布',videoPath:path})}
+      catch(error:any){uni.showToast({title:error.message??'分享失败',icon:'none'})}
+    })
+  },
+// #ifdef APP-ANDROID || APP-HARMONY
+  onLastPageBackPress(){
+  if(this.firstBackTime==0||Date.now()-this.firstBackTime>2000){
+    this.firstBackTime=Date.now()
+    uni.showToast({title:'再按一次退出应用',position:'bottom'})
+    return
+  }
+  uni.exit()
+  },
+// #endif
+}
+</script>
+
+<style>
+/* #ifdef WEB */
+page { height: 100%; background-color: #f7f8fa; color: #1d2129; font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+view, text, button, input, textarea { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+button::after { border-width: 0; }
+/* #endif */
+.global-font-token { font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif; }
+.row { flex-direction: row; }
+</style>

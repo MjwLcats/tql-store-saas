@@ -63,13 +63,18 @@ mvn -B -ntp test
 ```bash
 cd tql-store-web
 pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm build
+pnpm verify
 ```
 
 ### 移动端
 
-使用 HBuilderX 分别运行到 iOS、Android 或 H5。提交前至少验证登录、主导航和本次修改涉及的核心流程。
+使用 HBuilderX 打开 `tql-store-uniappx`，分别运行到本次支持的目标平台。提交前至少验证登录、主导航和本次修改涉及的核心流程；不得提交 `unpackage/`。
+
+### 数据库迁移
+
+- 新迁移必须使用未占用且递增的 `V###` 版本，提交前检查是否重复。
+- 已在任何环境执行的迁移不可修改，只能追加修复迁移。
+- 建表或字段变更后执行 `sql/check/validate_database_comments.sql`，表和字段中文注释校验必须为 `0` 条异常。
 
 ## 安全要求
 

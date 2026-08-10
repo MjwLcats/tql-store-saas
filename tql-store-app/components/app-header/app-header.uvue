@@ -1,0 +1,11 @@
+<template><view class="header"><view class="header-safe-area" :style="'height:'+statusBarHeight+'px'"></view><view class="header-row"><button v-if="back" class="back" @click="goBack">‹</button><text class="title">{{title}}</text><view class="spacer"></view></view></view></template>
+<script lang="uts">
+import { getWindowInsets } from '@/utils/window-insets.uts'
+export default{
+  props:{title:{type:String,default:''},back:{type:Boolean,default:true}},
+  data(){return{statusBarHeight:0}},
+  mounted(){this.refreshInsets();setTimeout(()=>this.refreshInsets(),80)},
+  methods:{refreshInsets(){this.statusBarHeight=getWindowInsets().statusBarHeight},goBack(){uni.navigateBack()}}
+}
+</script>
+<style>.header{border-bottom:1rpx solid #eef0f3;background:#fff}.header-safe-area{height:0}.header-row{box-sizing:border-box;height:92rpx;padding-left:20rpx;padding-right:20rpx;flex-direction:row;align-items:center}.back,.spacer{width:72rpx;margin:0;padding:0;border-width:0;background:transparent}.back{font-size:54rpx;color:#1d2129}.title{flex:1;text-align:center;font-size:32rpx;font-weight:600}</style>
