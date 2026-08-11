@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | 项目架构、模块边界、开发方式和强制约束 | 架构、模块、启动方式或核心规则变化时 |
 | [BOM与盘点迁移基线.md](BOM与盘点迁移基线.md) | BOM 与盘点兼容迁移基线 | 成本域表结构或兼容策略变化时 |
+| [商家 Agent 数据库迁移与回滚](development/merchant-agent-migration.md) | Agent 会话治理表、迁移验证和回滚要求 | Agent 数据模型或保留策略变化时 |
 | [plans/](plans/) | 有日期的方案与实施计划 | 方案评审和交付过程中 |
 | [前端 UI 规范](../tql-store-web/docs/ui/README.md) | PC 页面模板、组件、交互与审查规范 | 设计系统变化时 |
 

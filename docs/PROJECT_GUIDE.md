@@ -62,6 +62,8 @@ tql-store-saas/
 
 AI 短视频不是放在 `training`。业务流程、计划、任务、素材和表现数据属于 `tql-store-operation` 的内容域；通用 AI 生成能力可以由 `tql-store-ai` 提供；抖音/企微等外部连接按性质放在 operation 或 integration，但必须保持接口边界。
 
+`tql-store-ai` 当前提供商家工作台“同庆楼 Agent”的第一阶段只读问答能力，使用本地 Ollama 模型。Agent 只保存自身的租户会话、消息和运行审计，不直接读取其他业务模块数据库，也不执行业务写操作。后续经营数据查询应由 system、operation、cost 和 integration 提供受权限与数据范围保护的工具 API。
+
 ## 4. SaaS 强制模型
 
 ### 4.1 租户与数据权限
@@ -90,7 +92,7 @@ AI 短视频不是放在 `training`。业务流程、计划、任务、素材和
 
 数据库首次初始化使用 `tql-store-admin/sql/init/tql_store_saas.sql`。增量迁移位于 `sql/migration/`，必须按唯一、递增版本执行；本地演示数据位于 `sql/local/`，不得混入正式迁移。
 
-基础联调建议启动：`AuthApplication`、`SystemApplication`、`OperationApplication`、`IntegrationApplication`、`GatewayApplication`。核心端口沿用当前配置：网关 8080、认证 9200、系统 9201、运营 9202、集成 9206。
+基础联调建议启动：`AuthApplication`、`SystemApplication`、`OperationApplication`、`AiApplication`、`IntegrationApplication`、`GatewayApplication`。核心端口沿用当前配置：网关 8080、认证 9200、系统 9201、运营 9202、AI 9205、集成 9206。
 
 ```powershell
 cd tql-store-admin
@@ -125,6 +127,7 @@ pnpm verify
 - 所有表、字段必须有完整中文注释；租户业务表需要租户字段和相应索引。
 - API 统一经网关，对新增接口补齐认证、权限、租户范围、参数校验和异常处理。
 - 第三方字段映射和重试/幂等逻辑集中在 integration 边界，不散落到页面或控制器。
+- 商家 Agent 接口统一位于 `/api/ai/merchant-agent/**`，只接受网关注入的商家身份。会话必须同时按 `tenant_id` 和 `user_id` 校验归属；模型未配置或不可用时保留失败审计，但不能伪造经营数据。
 
 ## 7. 项目清理清单
 

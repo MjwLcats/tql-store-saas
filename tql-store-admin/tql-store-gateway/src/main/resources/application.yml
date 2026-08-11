@@ -46,6 +46,10 @@ spring:
           uri: ${COST_SERVICE_URI:http://127.0.0.1:9210}
           predicates:
             - Path=/api/cost/**
+        - id: tql-store-ai
+          uri: ${AI_SERVICE_URI:http://127.0.0.1:9205}
+          predicates:
+            - Path=/api/ai/**
 
 management:
   endpoints:

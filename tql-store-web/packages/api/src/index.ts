@@ -1,6 +1,9 @@
 import axios, { AxiosError, type AxiosRequestConfig } from 'axios';
 import type {
   ApiResponse,
+  AgentChatPayload,
+  AgentChatResult,
+  AgentMessageItem,
   ChangePasswordPayload,
   ClientType,
   ContentItem,
@@ -109,6 +112,13 @@ export const changePassword = (data: ChangePasswordPayload) =>
   request<void>({ method: 'POST', url: '/api/auth/change-password', data });
 export const fetchProfile = () => request<UserProfile>({ method: 'GET', url: '/api/system/profile' });
 export const fetchMenus = () => request<MenuItem[]>({ method: 'GET', url: '/api/system/menus' });
+export const askMerchantAgent = (data: AgentChatPayload) =>
+  request<AgentChatResult>({ method: 'POST', url: '/api/ai/merchant-agent/chat', data, timeout: 60000 });
+export const fetchAgentMessages = (conversationId: string) =>
+  request<AgentMessageItem[]>({
+    method: 'GET',
+    url: `/api/ai/merchant-agent/conversations/${conversationId}/messages`
+  });
 export const fetchContents = (params: ContentQuery) =>
   request<PageResult<ContentItem>>({ method: 'GET', url: '/api/operation/contents', params });
 

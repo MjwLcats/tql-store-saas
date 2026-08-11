@@ -19,6 +19,24 @@ export interface ApiResponse<T> {
   traceId?: string;
 }
 
+export interface AgentChatPayload {
+  conversationId?: string;
+  message: string;
+}
+
+export interface AgentChatResult {
+  conversationId: string;
+  answer: string;
+  model: string;
+}
+
+export interface AgentMessageItem {
+  id: number;
+  role: 'USER' | 'ASSISTANT';
+  content: string;
+  createTime: string;
+}
+
 export interface LoginResponse {
   token: string;
   expiresIn: number;
