@@ -1,2 +1,0 @@
-// 根入口：仅做类型再导出，实际实现由各平台分目录 index.uts 提供
-export * from './interface.uts'

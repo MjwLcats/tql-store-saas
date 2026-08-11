@@ -1,7 +1,0 @@
-export type StoryboardShot = {
-  title:string, requirement:string, voiceover:string,
-  sampleVideoUrl:string, sampleAspect:string,
-  durationLabel:string, minDuration:number, maxDuration:number
-}
-
-export type VideoValidation = { valid:boolean, message:string }

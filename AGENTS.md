@@ -24,7 +24,7 @@ This file governs the whole repository. A closer `AGENTS.md` may add stricter ru
 
 - `tql-store-admin/`: Java 17, Spring Boot/Cloud Maven multi-module backend.
 - `tql-store-web/`: Vue 3 + TypeScript + pnpm workspace for platform and merchant PC applications. Its own `AGENTS.md` is mandatory for UI work.
-- `tql-store-uniappx/`: current uni-app x mobile client. `unpackage/` is generated and must not be edited or committed.
+- `tql-store-app/`: current uni-app x mobile client. Its own `AGENTS.md` and `docs/development/uni-app-x-development.md` are mandatory for mobile work. Pages and business components use `.uvue`; business logic uses `.uts`; the entry files are `App.uvue` and `main.uts`. Do not copy ordinary uni-app `.vue`, `.js`, or `.ts` code. `unpackage/` is generated and must not be edited or committed.
 - `docs/`: durable cross-project documentation. Temporary delivery plans live in `docs/plans/`.
 - Runtime uploads, logs, build products, IDE state, dependency caches, screenshots, secrets, and customer data do not belong in Git.
 
@@ -41,8 +41,11 @@ This file governs the whole repository. A closer `AGENTS.md` may add stricter ru
 
 - PC dependencies use pnpm only; do not create or update `package-lock.json`.
 - Shared API/auth/types/config/components belong in `tql-store-web/packages/*`; application-only business composition belongs in `apps/platform` or `apps/merchant`.
+- Web and App business code must be decomposed by cohesive business responsibility. A page is a composition boundary, not a container for API calls, types, state, validation, formatting, permissions, every subview, and every workflow in one file. Extract independently changing responsibilities into feature components, composables/state modules, API modules, types, constants, and domain helpers; do not create unrelated catch-all components, stores, or utility files.
+- Do not split mechanically by line count. Keep simple code together, and avoid pass-through wrappers with no behavior or stable reuse value. Split when a unit has an independent business meaning, state lifecycle, reuse/testing value, or reason to change.
 - Preserve route, menu, permission-code, API-contract, and tenant/data-scope behavior unless the task explicitly changes them.
 - Mobile is an execution experience, not a copy of the PC console. Keep page flows task-oriented and touch-friendly.
+- All mobile development uses the current `tql-store-app` uni-app x project only. Do not create `tql-store-app-x` or `tql-store-uniappx`, add ordinary uni-app compatibility code, or introduce plugins that only support JavaScript/WebView-based uni-app.
 - Never edit `node_modules/`, `dist/`, `target/`, `unpackage/`, generated code, or runtime asset directories.
 
 ## Documentation rules

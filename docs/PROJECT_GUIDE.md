@@ -1,7 +1,7 @@
 # TQL Store SaaS 项目总览与开发指南
 
 > 状态：当前有效  
-> 最后核对：2026-08-08  
+> 最后核对：2026-08-11  
 > 事实来源：当前仓库结构、Maven/PNPM 配置、服务配置和已有设计文档。
 
 ## 1. 产品定位
@@ -28,10 +28,10 @@ tql-store-saas/
 ├─ docs/                     # 长期文档与实施计划
 ├─ tql-store-admin/          # Java 多模块后端
 ├─ tql-store-web/            # PC 双应用 pnpm workspace
-└─ tql-store-uniappx/        # 当前移动端工程
+└─ tql-store-app/            # 当前 uni-app x 移动端工程
 ```
 
-旧的 `tql-store-app` 与 `tql-store-app-x` 正在被 `tql-store-uniappx` 替换。完成迁移前，不应恢复旧目录，也不能把新目录当作可删除产物。
+当前 `tql-store-app` 已是 uni-app x 工程：`manifest.json` 包含 `uni-app-x` 配置，入口为 `App.uvue` 与 `main.uts`，页面使用 `.uvue`。目录名称保留为 `tql-store-app`，不能据此把它误判为普通 uni-app。`tql-store-app-x` 与 `tql-store-uniappx` 都不是当前目录，也不得另建平行移动端工程。
 
 ## 3. 应用与模块边界
 
@@ -40,7 +40,9 @@ tql-store-saas/
 - `tql-store-web/apps/platform`：平台运营人员使用，允许跨商户能力，但必须显式授权并审计。
 - `tql-store-web/apps/merchant`：商家总部、部门和门店角色使用，所有数据限定当前租户及数据范围。
 - `tql-store-web/packages/*`：共享 API、认证、配置、类型和 UI；共享包不承载某个应用专属页面编排。
-- `tql-store-uniappx`：门店和员工移动执行端，聚焦任务、采集、盘点、处理和提醒，不复制 PC 管理后台。
+- `tql-store-app`：门店和员工移动执行端，聚焦任务、采集、盘点、处理和提醒，不复制 PC 管理后台。页面和组件使用 `.uvue`，逻辑使用 `.uts`，入口使用 `App.uvue` 与 `main.uts`；开发规则见 `docs/development/uni-app-x-development.md`，移动端页面模板与体验规范见 `tql-store-app/docs/ui/README.md`。
+
+PC Web 与 App 都按内聚业务职责拆分。页面只负责上下文、生命周期、导航和子模块编排；API、类型、状态、校验、格式化、权限、设备能力和独立业务区块进入所属模块。禁止把多个业务流程和所有技术职责堆进一个页面、组件、Store 或万能工具文件；同时不按行数机械拆分，不创建没有独立语义和复用/测试价值的空壳组件。
 
 ### 3.2 后端模块
 
@@ -116,9 +118,11 @@ pnpm verify
 
 ### 5.4 移动端
 
-使用 HBuilderX 打开 `tql-store-uniappx`，按目标平台运行。`unpackage/` 是构建输出；业务源码位于 `pages/`、`components/`、`api/`、`stores/`、`types/` 和 `config/`。
+使用 HBuilderX 打开 `tql-store-app` 并按目标平台运行。`unpackage/` 是构建输出；页面与组件位于 `pages/`、`components/`，只使用 `.uvue`；业务逻辑位于 `api/`、`stores/`、`types/` 和 `config/`，只使用 `.uts`。工程入口是 `App.uvue` 和 `main.uts`，`manifest.json` 已声明 `"uni-app-x"`。
 
-使用 `navigationStyle: "custom"` 的 uni-app x 页面必须把状态栏和底部 Home Indicator 作为独立安全区结构处理。当前项目使用 HBuilderX 5.15；该版本原生端的安全区 CSS 变量存在失效风险，因此页面应在 `onReady` 后通过 `uni.getWindowInfo()` 读取 `statusBarHeight` 与 `safeAreaInsets.bottom`，把像素值传给独立占位层，并在深色/浅色页面切换时通过 `uni.setNavigationBarColor` 同步系统状态栏前景色。Web 本地联调使用 Vite `/api` 同源代理，App 仍直连当前局域网网关。包含 UTS 原生插件的 iOS 真机验证需要制作对应的云端自定义运行基座。
+普通 uni-app 代码不属于迁移输入：不得创建 `.vue` 页面/业务组件，不得引入 `.js`、`.ts` 业务模块，不得照搬普通 uni-app 的 `App.vue`、`main.js`/`main.ts`、Vuex/Pinia、Vite 插件或依赖 JavaScript/WebView 的插件方案。
+
+使用 `navigationStyle: "custom"` 的 uni-app x 页面必须把状态栏和底部 Home Indicator 作为独立安全区结构处理。HBuilderX 版本未写入源码，开发和交付时必须声明实际使用版本。页面应在 `onReady` 后通过 `uni.getWindowInfo()` 读取 `statusBarHeight` 与 `safeAreaInsets.bottom`，把像素值传给独立占位层，并在深色/浅色页面切换时通过 `uni.setNavigationBarColor` 同步系统状态栏前景色。接口地址和 Web 预览代理必须在当前 uni-app x 工程中实现、验证，不得沿用旧普通 uni-app 的 Vite 方案。包含 UTS 原生插件的 iOS 真机验证需要制作匹配的自定义运行基座。
 
 ## 6. 数据库与 API 约束
 
@@ -137,7 +141,7 @@ pnpm verify
 | --- | --- | --- |
 | `tql-store-admin/**/target/` | Maven 构建产物 | 下次构建重新生成，约数百 MB |
 | `tql-store-web/node_modules/` | pnpm 依赖缓存 | 需重新 `pnpm install`，约 140 MB 的主要部分 |
-| `tql-store-uniappx/unpackage/` | HBuilderX 构建产物 | 下次运行重新生成 |
+| `tql-store-app/unpackage/` | HBuilderX 构建产物 | 下次运行重新生成 |
 | 根目录及各模块 `logs/`、`*.log` | 本地运行日志 | 删除后无法再查旧日志 |
 | `.idea/`、`*.iml`、本地 `.codex-work/`、`outputs/` | IDE/工具本地状态 | 不影响源码，可按是否需要复盘决定 |
 | 根目录空文件 `git` | 0 字节误建文件且已被 Git 跟踪 | 无运行影响，建议在独立提交中删除 |
@@ -155,14 +159,14 @@ pnpm verify
 ### 必须保留
 
 - `sql/init/`、`sql/migration/`、`sql/check/` 与必要的 `sql/local/`。
-- `pnpm-lock.yaml`、所有 `pom.xml`、源码、测试、当前移动端工程。
+- `pnpm-lock.yaml`、所有 `pom.xml`、源码和测试；必须保留 `tql-store-app` 的 `.uvue`、`.uts` 与配置源码。
 - 未提交的 AI 内容、金蝶、门店映射、系统门店等业务代码，除非逐项确认不再需要。
 
 ## 8. 当前需要优先处理的工程风险
 
 1. 先解决重复数据库迁移版本 `V027`、`V041`，否则不同环境可能执行不同脚本。
 2. 将 4GB 本地素材从源码目录迁到可配置的数据根目录或对象存储，仓库只保存元数据和示例。
-3. 完成移动端目录替换后，同步 CI、CODEOWNERS 和文档中的旧 `tql-store-app` 路径。
+3. 为当前 `tql-store-app` 同步 CI 和 CODEOWNERS，并增加对 `.vue`、`.js`、`.ts` 移动端业务源码的阻断检查。
 4. 识别 `training`、`forecast`、`ai`、`file`、`message`、`scheduler` 的实际运行需求；没有独立部署理由的模块可以保留代码边界但暂不部署，避免“空服务微服务化”。
 5. 逐步把已落地的实施计划回写到产品/架构文档，避免 `docs/plans` 成为唯一事实来源。
 

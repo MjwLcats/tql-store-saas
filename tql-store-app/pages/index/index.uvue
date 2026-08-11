@@ -1,59 +1,115 @@
 <template>
-  <view class="page">
-    <view class="glow"></view>
-    <view class="panel">
-      <text class="title">欢迎登录</text>
-      <text class="subtitle">同庆楼门店运营平台</text>
-      <view class="form">
-        <view class="field" :class="active == 'merchant' ? 'field--active' : ''">
-          <image class="icon" src="/static/icons/merchant.svg" mode="aspectFit" />
-          <input v-model="merchantNo" class="input" maxlength="64" placeholder="请输入商户号" @focus="active='merchant'" @blur="active=''" />
-        </view>
-        <view class="field" :class="active == 'account' ? 'field--active' : ''">
-          <image class="icon" src="/static/icons/user.svg" mode="aspectFit" />
-          <input v-model="username" class="input" maxlength="64" placeholder="请输入用户名" @focus="active='account'" @blur="active=''" />
-        </view>
-        <view class="field" :class="active == 'password' ? 'field--active' : ''">
-          <image class="icon" src="/static/icons/lock.svg" mode="aspectFit" />
-          <input v-model="password" class="input" maxlength="32" :password="!passwordVisible" placeholder="请输入密码" confirm-type="done" @focus="active='password'" @blur="active=''" @confirm="submit" />
-          <button class="eye" @click="passwordVisible=!passwordVisible"><image class="eye-image" :src="passwordVisible?'/static/icons/eye-off.svg':'/static/icons/eye.svg'" mode="aspectFit" /></button>
-        </view>
-        <button class="forgot" @click="forgot">忘记密码</button>
-        <button class="submit" :disabled="loading" :class="loading ? 'submit--disabled' : ''" @click="submit">{{loading ? '登录中' : '登录'}}</button>
-      </view>
-    </view>
-  </view>
+	<view class="login-page">
+		<view class="status-safe" :style="{ height: statusBarHeight + 'px' }"></view>
+		<scroll-view class="login-scroll" scroll-y="true">
+			<view class="login-content">
+				<view class="brand-mark"><text class="brand-letter">T</text></view>
+				<text class="brand-title">TQL Store</text>
+				<text class="brand-subtitle">门店任务执行端</text>
+
+				<view class="form-card">
+					<view class="field">
+						<text class="field-label">商户号</text>
+						<input v-model="form.merchantNo" class="field-input" placeholder="请输入商户号" :disabled="submitting" />
+					</view>
+					<view class="field">
+						<text class="field-label">账号</text>
+						<input v-model="form.username" class="field-input" placeholder="请输入账号" :disabled="submitting" />
+					</view>
+					<view class="field">
+						<text class="field-label">密码</text>
+						<view class="password-row">
+							<input v-model="form.password" class="password-input" placeholder="请输入密码" :password="!passwordVisible" :disabled="submitting" />
+							<text class="password-toggle" @click="passwordVisible = !passwordVisible">{{ passwordVisible ? '隐藏' : '显示' }}</text>
+						</view>
+					</view>
+					<view v-if="errorMessage.length > 0" class="error-box">
+						<text class="error-title">登录未完成</text>
+						<text class="error-message">{{ errorMessage }}</text>
+					</view>
+					<button class="login-button" :disabled="submitting" @click="submitLogin">{{ submitting ? '正在登录…' : '登录' }}</button>
+				</view>
+				<text class="security-tip">登录即表示你已获得所属商户授权。请勿在公共设备保存账号信息。</text>
+			</view>
+			<view :style="{ height: (bottomInset + 24) + 'px' }"></view>
+		</scroll-view>
+	</view>
 </template>
 
-<script lang="uts">
-import { login } from '@/services/auth.uts'
-import { getSession, saveSession } from '@/repositories/session.uts'
+<script setup lang="uts">
+import { login } from '@/api/auth.uts'
+import { hydrateSession, saveSession } from '@/stores/session.uts'
+import type { LoginForm } from '@/types/auth.uts'
 
-export default {
-  data() { return { merchantNo: '', username: '', password: '', active: '', passwordVisible: false, loading: false } },
-  onLoad() { if (getSession() != null) uni.reLaunch({ url: '/pages/home/index' }) },
-  methods: {
-    async submit() {
-      if (this.loading) return
-      if (this.merchantNo.trim().length == 0) return uni.showToast({ title: '请输入商户号', icon: 'none' })
-      if (this.username.trim().length == 0) return uni.showToast({ title: '请输入用户名', icon: 'none' })
-      if (this.password.length == 0) return uni.showToast({ title: '请输入密码', icon: 'none' })
-      this.loading = true
-      try {
-        const result = await login(this.merchantNo, this.username, this.password)
-        saveSession(result)
-        uni.showToast({ title: result.user.displayName != null ? '欢迎回来，' + result.user.displayName : '登录成功', icon: 'success', duration: 900 })
-        setTimeout(() => uni.reLaunch({ url: '/pages/home/index' }), 420)
-      } catch (error: any) {
-        uni.showToast({ title: error.message ?? '登录失败，请稍后重试', icon: 'none' })
-      } finally { this.loading = false }
-    },
-    forgot() { uni.showToast({ title: '找回功能待接入', icon: 'none' }) }
-  }
+const statusBarHeight = ref(0)
+const bottomInset = ref(0)
+const passwordVisible = ref(false)
+const submitting = ref(false)
+const errorMessage = ref('')
+const form = reactive<LoginForm>({ merchantNo: '', username: '', password: '' })
+
+onLoad(() => {
+	if (hydrateSession()) {
+		uni.reLaunch({ url: '/pages/home/index' })
+	}
+})
+
+onReady(() => {
+	const info = uni.getWindowInfo()
+	statusBarHeight.value = info.statusBarHeight
+	bottomInset.value = info.safeAreaInsets.bottom
+	uni.setNavigationBarColor({ frontColor: '#000000', backgroundColor: '#ffffff' })
+})
+
+async function submitLogin() {
+	if (submitting.value) return
+	errorMessage.value = ''
+	form.merchantNo = form.merchantNo.trim()
+	form.username = form.username.trim()
+	if (form.merchantNo.length == 0) {
+		errorMessage.value = '请输入商户号，用于识别你所属的企业。'
+		return
+	}
+	if (form.username.length == 0 || form.password.length == 0) {
+		errorMessage.value = '请输入完整的账号和密码后重试。'
+		return
+	}
+	submitting.value = true
+	try {
+		const data = await login(form)
+		saveSession(data)
+		uni.showToast({ title: '登录成功', icon: 'success' })
+		uni.reLaunch({ url: '/pages/home/index' })
+	} catch (error) {
+		errorMessage.value = (error as Error).message
+	} finally {
+		submitting.value = false
+	}
 }
 </script>
 
-<style>
-.page{position:relative;height:100%;overflow:hidden;background:#fff;font-family:"PingFang SC","Microsoft YaHei",sans-serif}.glow{position:absolute;top:-230rpx;right:-300rpx;width:900rpx;height:700rpx;background:#f2f6ff}.panel{position:relative;box-sizing:border-box;width:100%;max-width:820rpx;margin:0 auto;padding:292rpx 64rpx 80rpx}.title{font-size:58rpx;font-weight:600;line-height:72rpx;color:#1d2129}.subtitle{margin-top:18rpx;font-size:28rpx;line-height:42rpx;color:#86909c}.form{margin-top:68rpx}.field{flex-direction:row;align-items:center;box-sizing:border-box;height:108rpx;margin-bottom:28rpx;padding:0 30rpx;border:2rpx solid #e5e6eb;border-radius:20rpx;background:#fff}.field--active{border-color:#4080ff;box-shadow:0 0 0 5rpx rgba(64,128,255,.07)}.icon{width:46rpx;margin-right:18rpx;color:#86909c;font-size:24rpx}.input{flex:1;height:108rpx;color:#1d2129;font-size:30rpx}.eye,.forgot{margin:0;padding:0;border-width:0;background:transparent;color:#165dff;font-size:24rpx}.eye{width:70rpx;height:72rpx;line-height:72rpx}.forgot{align-self:flex-end;height:56rpx;line-height:56rpx}.submit{height:100rpx;margin-top:44rpx;border-radius:20rpx;background:#165dff;color:#fff;font-size:31rpx;line-height:100rpx;box-shadow:0 8rpx 20rpx rgba(22,93,255,.1)}.submit--disabled{background:#94bfff;box-shadow:none}
-.icon{width:40rpx;height:40rpx;margin-right:24rpx}.eye{width:64rpx;height:72rpx;align-items:center;justify-content:center}.eye-image{width:42rpx;height:42rpx}.glow{top:0;right:0;width:100%;height:700rpx;background:#f2f6ff}.submit{margin-top:44rpx}
+<style lang="scss">
+.login-page { flex: 1; background-color: $tql-app-bg-surface; }
+.status-safe { background-color: $tql-app-bg-surface; }
+.login-scroll { flex: 1; }
+.login-content { padding: 56px 24px 0; }
+.brand-mark { width: 48px; height: 48px; border-radius: 8px; background-color: $tql-app-primary; align-items: center; justify-content: center; }
+.brand-letter { color: $tql-app-text-on-primary; font-size: 24px; font-weight: 600; }
+.brand-title { margin-top: 20px; color: $tql-app-text-primary; font-size: 24px; line-height: 32px; font-weight: 600; }
+.brand-subtitle { margin-top: 4px; color: $tql-app-text-secondary; font-size: 14px; line-height: 22px; }
+.form-card { margin-top: 40px; }
+.field { margin-bottom: 16px; }
+.field-label { margin-bottom: 8px; color: $tql-app-text-primary; font-size: 14px; line-height: 22px; font-weight: 500; }
+.field-input, .password-row { height: 48px; padding: 0 12px; border: 1px solid $tql-app-border; border-radius: 6px; background-color: $tql-app-bg-surface; }
+.field-input { color: $tql-app-text-primary; font-size: 16px; }
+.password-row { flex-direction: row; align-items: center; }
+.password-input { flex: 1; height: 46px; color: $tql-app-text-primary; font-size: 16px; }
+.password-toggle { height: 44px; padding-left: 12px; color: $tql-app-primary; font-size: 14px; line-height: 44px; }
+.error-box { margin-bottom: 16px; padding: 12px; border-left: 3px solid $tql-app-danger; background-color: $tql-app-danger-soft; }
+.error-title { color: $tql-app-danger; font-size: 14px; line-height: 22px; font-weight: 500; }
+.error-message { margin-top: 2px; color: $tql-app-text-secondary; font-size: 13px; line-height: 20px; }
+.login-button { height: 48px; border-radius: 6px; background-color: $tql-app-primary; color: $tql-app-text-on-primary; font-size: 16px; line-height: 48px; }
+.login-button:active { background-color: $tql-app-primary-active; }
+.login-button[disabled] { background-color: $tql-app-text-disabled; color: $tql-app-text-on-primary; }
+.security-tip { margin-top: 20px; color: $tql-app-text-tertiary; font-size: 12px; line-height: 18px; }
 </style>

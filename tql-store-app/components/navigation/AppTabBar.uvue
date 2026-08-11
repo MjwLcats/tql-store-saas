@@ -1,0 +1,47 @@
+<template>
+	<view class="tab-shell">
+		<view class="tab-row">
+			<view v-for="(item, index) in items" :key="item.label" class="tab-item" @click="$emit('change', index)">
+				<view class="tab-icon" :class="['tab-icon-' + index, activeIndex == index ? 'tab-icon-active' : '']">
+					<view class="icon-line icon-line-a"></view>
+					<view class="icon-line icon-line-b"></view>
+					<view v-if="index == 2" class="icon-line icon-line-c"></view>
+					<view v-if="index == 2" class="icon-line icon-line-d"></view>
+				</view>
+				<text class="tab-label" :class="activeIndex == index ? 'tab-label-active' : ''">{{ item.label }}</text>
+			</view>
+		</view>
+		<view :style="{ height: bottomInset + 'px' }"></view>
+	</view>
+</template>
+
+<script setup lang="uts">
+defineProps<{ activeIndex: number, bottomInset: number }>()
+defineEmits<{ change: [index: number] }>()
+
+type TabItem = { label: string }
+const items = ref<TabItem[]>([
+	{ label: '首页' }, { label: '任务' }, { label: '应用' }, { label: '我的' }
+])
+</script>
+
+<style lang="scss">
+.tab-shell { background-color: $tql-app-bg-surface; border-top: 1px solid $tql-app-border; }
+.tab-row { height: 56px; flex-direction: row; }
+.tab-item { flex: 1; height: 56px; align-items: center; justify-content: center; }
+.tab-icon { position: relative; width: 22px; height: 22px; margin-bottom: 2px; }
+.icon-line { position: absolute; border: 2px solid $tql-app-text-tertiary; }
+.tab-icon-active .icon-line { border-color: $tql-app-primary; }
+.tab-icon-0 .icon-line-a { left: 3px; top: 6px; width: 12px; height: 11px; border-radius: 2px; }
+.tab-icon-0 .icon-line-b { left: 7px; top: 2px; width: 7px; height: 7px; border-width: 2px 0 0 2px; transform: rotate(45deg); }
+.tab-icon-1 .icon-line-a { left: 4px; top: 2px; width: 14px; height: 17px; border-radius: 2px; }
+.tab-icon-1 .icon-line-b { left: 8px; top: 7px; width: 7px; height: 5px; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.tab-icon-2 .icon-line-a { left: 2px; top: 2px; width: 7px; height: 7px; border-radius: 2px; }
+.tab-icon-2 .icon-line-b { right: 2px; top: 2px; width: 7px; height: 7px; border-radius: 2px; }
+.tab-icon-2 .icon-line-c { left: 2px; bottom: 2px; width: 7px; height: 7px; border-radius: 2px; }
+.tab-icon-2 .icon-line-d { right: 2px; bottom: 2px; width: 7px; height: 7px; border-radius: 2px; }
+.tab-icon-3 .icon-line-a { left: 6px; top: 1px; width: 8px; height: 8px; border-radius: 8px; }
+.tab-icon-3 .icon-line-b { left: 3px; bottom: 1px; width: 14px; height: 8px; border-radius: 8px 8px 2px 2px; }
+.tab-label { color: $tql-app-text-tertiary; font-size: 11px; line-height: 16px; }
+.tab-label-active { color: $tql-app-primary; font-weight: 500; }
+</style>

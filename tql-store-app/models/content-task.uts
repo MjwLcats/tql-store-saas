@@ -1,5 +1,0 @@
-export type ContentTask = {
-  id: string | number, planName?: string, activityName?: string, taskInstruction?: string, actionHint?: string, storyboardCount?: number,
-  category?: string, stage?: string, stageLabel?: string, planStatus?: string,
-  planStatusLabel?: string, creationMode?: string, deadline?: string
-}

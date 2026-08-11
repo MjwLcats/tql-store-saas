@@ -1,0 +1,56 @@
+<template>
+	<scroll-view class="panel" scroll-y="true">
+		<view class="context-card">
+			<text class="greeting">{{ greeting }}，{{ displayName }}</text>
+			<text class="context-text">当前工作区 · 门店执行端</text>
+		</view>
+		<view class="section-head">
+			<text class="section-title">今日待办</text><text class="section-link">查看全部</text>
+		</view>
+		<view class="todo-card">
+			<view class="todo-status"><text class="todo-count">0</text><text class="todo-unit">项</text></view>
+			<view class="todo-copy"><text class="todo-title">今天的任务已处理完</text><text class="todo-desc">新任务到达后会在这里提醒你</text></view>
+		</view>
+		<text class="section-title section-title-spaced">快捷操作</text>
+		<view class="quick-grid">
+			<view class="quick-item"><view class="quick-icon"><text class="quick-letter">任</text></view><text>查看任务</text></view>
+			<view class="quick-item"><view class="quick-icon"><text class="quick-letter">扫</text></view><text>扫一扫</text></view>
+			<view class="quick-item"><view class="quick-icon"><text class="quick-letter">盘</text></view><text>门店盘点</text></view>
+			<view class="quick-item"><view class="quick-icon"><text class="quick-letter">报</text></view><text>异常上报</text></view>
+		</view>
+		<view class="notice-card"><text class="notice-title">工作提醒</text><text class="notice-body">请根据任务要求完成拍摄、盘点或巡检，提交前确认门店和业务日期。</text></view>
+		<view class="panel-bottom"></view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+defineProps<{ displayName: string }>()
+const hour = new Date().getHours()
+const greeting = ref(hour < 12 ? '早上好' : hour < 18 ? '下午好' : '晚上好')
+</script>
+
+<style lang="scss">
+.panel { flex: 1; background-color: $tql-app-bg-page; }
+.context-card { margin: 16px; padding: 16px; border: 1px solid $tql-app-border; border-radius: 8px; background-color: $tql-app-bg-surface; }
+.greeting { color: $tql-app-text-primary; font-size: 18px; line-height: 28px; font-weight: 600; }
+.context-text { margin-top: 4px; color: $tql-app-text-secondary; font-size: 13px; line-height: 20px; }
+.section-head { margin: 20px 16px 12px; flex-direction: row; align-items: center; justify-content: space-between; }
+.section-title { color: $tql-app-text-primary; font-size: 16px; line-height: 24px; font-weight: 600; }
+.section-link { min-height: 44px; color: $tql-app-primary; font-size: 14px; line-height: 44px; }
+.todo-card { margin: 0 16px; padding: 16px; flex-direction: row; align-items: center; border: 1px solid $tql-app-border; border-radius: 8px; background-color: $tql-app-bg-surface; }
+.todo-status { width: 64px; height: 64px; flex-direction: row; align-items: baseline; justify-content: center; border-radius: 32px; background-color: $tql-app-primary-soft; }
+.todo-count { color: $tql-app-primary; font-size: 24px; line-height: 64px; font-weight: 600; }
+.todo-unit { color: $tql-app-primary; font-size: 12px; }
+.todo-copy { flex: 1; margin-left: 16px; }
+.todo-title { color: $tql-app-text-primary; font-size: 15px; line-height: 24px; font-weight: 500; }
+.todo-desc { margin-top: 2px; color: $tql-app-text-tertiary; font-size: 12px; line-height: 18px; }
+.section-title-spaced { margin: 20px 16px 12px; }
+.quick-grid { margin: 0 16px; padding: 12px 4px; flex-direction: row; border: 1px solid $tql-app-border; border-radius: 8px; background-color: $tql-app-bg-surface; }
+.quick-item { flex: 1; min-height: 72px; align-items: center; justify-content: center; color: $tql-app-text-primary; font-size: 12px; }
+.quick-icon { width: 36px; height: 36px; margin-bottom: 8px; align-items: center; justify-content: center; border-radius: 8px; background-color: $tql-app-primary-soft; }
+.quick-letter { color: $tql-app-primary; font-size: 15px; font-weight: 600; }
+.notice-card { margin: 16px; padding: 16px; border-left: 3px solid $tql-app-primary; background-color: $tql-app-bg-surface; }
+.notice-title { color: $tql-app-text-primary; font-size: 14px; line-height: 22px; font-weight: 500; }
+.notice-body { margin-top: 4px; color: $tql-app-text-secondary; font-size: 13px; line-height: 20px; }
+.panel-bottom { height: 16px; }
+</style>

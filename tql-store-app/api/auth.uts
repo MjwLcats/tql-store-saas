@@ -1,0 +1,48 @@
+import { API_BASE_URL, CLIENT_TYPE, REQUEST_TIMEOUT } from '@/config/app.uts'
+import { sessionState } from '@/stores/session.uts'
+import type { ApiResponse, LoginData, LoginForm } from '@/types/auth.uts'
+
+export function login(form: LoginForm): Promise<LoginData> {
+	return new Promise<LoginData>((resolve, reject) => {
+		uni.request<ApiResponse<LoginData>>({
+			url: API_BASE_URL + '/api/auth/login',
+			method: 'POST',
+			timeout: REQUEST_TIMEOUT,
+			header: {
+				'Content-Type': 'application/json',
+				'X-Client-Type': CLIENT_TYPE
+			},
+			data: {
+				merchantNo: form.merchantNo,
+				username: form.username,
+				password: form.password,
+				clientType: CLIENT_TYPE
+			},
+			success: (response) => {
+				const body = response.data
+				if (response.statusCode >= 200 && response.statusCode < 300 && body.code == 200 && body.data != null) {
+					resolve(body.data as LoginData)
+					return
+				}
+				reject(new Error(body.message.length > 0 ? body.message : '登录失败，请核对账号信息后重试'))
+			},
+			fail: () => reject(new Error('无法连接服务，请检查网络后重试'))
+		})
+	})
+}
+
+export function logout(): Promise<boolean> {
+	return new Promise<boolean>((resolve) => {
+		uni.request<ApiResponse<UTSJSONObject>>({
+			url: API_BASE_URL + '/api/auth/logout',
+			method: 'POST',
+			timeout: REQUEST_TIMEOUT,
+			header: {
+				'Authorization': 'Bearer ' + sessionState.token,
+				'X-Client-Type': CLIENT_TYPE
+			},
+			success: (response) => resolve(response.statusCode >= 200 && response.statusCode < 300),
+			fail: () => resolve(false)
+		})
+	})
+}

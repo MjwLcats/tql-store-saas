@@ -1,6 +1,0 @@
-// 构造统一的分享回调结果（UxShareResult）
-import { UxShareResult } from './interface.uts'
-
-export function buildResult(errMsg: string, platform: string): UxShareResult {
-	return { errMsg: errMsg, platform: platform }
-}

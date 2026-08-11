@@ -1,0 +1,53 @@
+<template>
+	<scroll-view class="panel" scroll-y="true">
+		<view class="identity-card">
+			<view class="avatar"><text class="avatar-text">{{ avatarText }}</text></view>
+			<view class="identity-copy"><text class="display-name">{{ displayName }}</text><text class="username">账号 · {{ username }}</text></view>
+		</view>
+		<view class="context-card">
+			<text class="group-title">当前身份</text>
+			<view class="context-row"><text class="row-label">登录端</text><text class="row-value">商户移动执行端</text></view>
+			<view class="context-row"><text class="row-label">租户标识</text><text class="row-value">{{ tenantLabel }}</text></view>
+		</view>
+		<view class="settings-card">
+			<view class="setting-row" @click="showPending('账号安全')"><text class="setting-label">账号安全</text><text class="setting-arrow">›</text></view>
+			<view class="setting-row setting-divider" @click="showPending('帮助与反馈')"><text class="setting-label">帮助与反馈</text><text class="setting-arrow">›</text></view>
+			<view class="setting-row setting-divider"><text class="setting-label">当前版本</text><text class="setting-value">1.0.0</text></view>
+		</view>
+		<button class="logout-button" :disabled="loggingOut" @click="$emit('logout')">{{ loggingOut ? '正在退出…' : '退出登录' }}</button>
+		<text class="logout-tip">退出后将清除本机登录状态，需要重新验证账号。</text>
+		<view class="panel-bottom"></view>
+	</scroll-view>
+</template>
+
+<script setup lang="uts">
+const props = defineProps<{ displayName: string, username: string, tenantId: number, loggingOut: boolean }>()
+defineEmits<{ logout: [] }>()
+const avatarText = computed((): string => props.displayName.length > 0 ? props.displayName.substring(0, 1) : '同')
+const tenantLabel = computed((): string => props.tenantId > 0 ? '租户 ' + props.tenantId : '未获取')
+function showPending(name: string) { uni.showToast({ title: name + '暂未开放', icon: 'none' }) }
+</script>
+
+<style lang="scss">
+.panel { flex: 1; padding: 0 16px; background-color: $tql-app-bg-page; }
+.identity-card { margin-top: 16px; padding: 20px 16px; flex-direction: row; align-items: center; border: 1px solid $tql-app-border; border-radius: 8px; background-color: $tql-app-bg-surface; }
+.avatar { width: 56px; height: 56px; align-items: center; justify-content: center; border-radius: 28px; background-color: $tql-app-primary-soft; }
+.avatar-text { color: $tql-app-primary; font-size: 22px; font-weight: 600; }
+.identity-copy { flex: 1; margin-left: 16px; }
+.display-name { color: $tql-app-text-primary; font-size: 18px; line-height: 28px; font-weight: 600; }
+.username { margin-top: 2px; color: $tql-app-text-secondary; font-size: 13px; line-height: 20px; }
+.context-card, .settings-card { margin-top: 16px; padding: 0 16px; border: 1px solid $tql-app-border; border-radius: 8px; background-color: $tql-app-bg-surface; }
+.group-title { padding-top: 16px; color: $tql-app-text-primary; font-size: 15px; line-height: 24px; font-weight: 600; }
+.context-row { min-height: 48px; flex-direction: row; align-items: center; justify-content: space-between; }
+.row-label { color: $tql-app-text-secondary; font-size: 14px; }
+.row-value { color: $tql-app-text-primary; font-size: 14px; }
+.setting-row { min-height: 56px; flex-direction: row; align-items: center; }
+.setting-divider { border-top: 1px solid $tql-app-border; }
+.setting-label { flex: 1; color: $tql-app-text-primary; font-size: 14px; }
+.setting-arrow { width: 44px; color: $tql-app-text-tertiary; font-size: 24px; line-height: 44px; text-align: right; }
+.setting-value { color: $tql-app-text-tertiary; font-size: 14px; }
+.logout-button { margin-top: 28px; height: 48px; border: 1px solid $tql-app-danger; border-radius: 6px; background-color: $tql-app-bg-surface; color: $tql-app-danger; font-size: 16px; line-height: 48px; }
+.logout-button[disabled] { border-color: $tql-app-text-disabled; color: $tql-app-text-disabled; }
+.logout-tip { margin-top: 8px; color: $tql-app-text-tertiary; font-size: 12px; line-height: 18px; text-align: center; }
+.panel-bottom { height: 24px; }
+</style>

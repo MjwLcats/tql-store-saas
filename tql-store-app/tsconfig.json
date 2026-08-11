@@ -1,4 +1,0 @@
-{
-  "compilerOptions": { "allowJs": true, "baseUrl": ".", "paths": { "@/*": ["./*"] } },
-  "include": ["**/*.uts", "**/*.uvue"]
-}

@@ -1,5 +1,7 @@
 # App API 地址自动检测设计
 
+> **已失效（2026-08-11）：** 本方案针对已删除的普通 uni-app/Vite 工程，只保留历史追溯价值。不得把其中 Vite、JavaScript、配置文件或构建方案复制到 uni-app x。当前依据见 `docs/development/uni-app-x-development.md`。
+
 ## 目标
 
 开发者在家庭和公司使用不同电脑运行 HBuilderX 时，不再手动修改 iOS 调试基座中的 Gateway IP。每台电脑在编译 App 时自动选择自己的局域网 IPv4，并生成 `http://<LAN_IP>:8080` 作为接口基址。

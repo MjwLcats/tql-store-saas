@@ -1,0 +1,41 @@
+<template>
+	<view class="panel">
+		<scroll-view class="filter-row" scroll-x="true">
+			<view class="filter-content"><view v-for="(item, index) in filters" :key="item" class="filter-item" :class="activeFilter == index ? 'filter-active' : ''" @click="activeFilter = index"><text>{{ item }}</text></view></view>
+		</scroll-view>
+		<scroll-view class="task-scroll" scroll-y="true" refresher-enabled="true" :refresher-triggered="refreshing" @refresherrefresh="refreshTasks">
+			<view class="empty-state">
+				<view class="empty-symbol"><view class="empty-check"></view></view>
+				<text class="empty-title">暂无{{ filters[activeFilter] }}任务</text>
+				<text class="empty-desc">任务由门店或上级组织派发，下拉可刷新当前状态。</text>
+				<button class="retry-button" @click="refreshTasks">刷新任务</button>
+			</view>
+		</scroll-view>
+	</view>
+</template>
+
+<script setup lang="uts">
+const filters = ref<string[]>(['待处理', '进行中', '已完成', '全部'])
+const activeFilter = ref(0)
+const refreshing = ref(false)
+function refreshTasks() {
+	if (refreshing.value) return
+	refreshing.value = true
+	setTimeout(() => { refreshing.value = false }, 600)
+}
+</script>
+
+<style lang="scss">
+.panel { flex: 1; background-color: $tql-app-bg-page; }
+.filter-row { height: 52px; background-color: $tql-app-bg-surface; border-bottom: 1px solid $tql-app-border; }
+.filter-content { height: 52px; padding: 0 12px; flex-direction: row; }
+.filter-item { height: 52px; min-width: 76px; padding: 0 12px; align-items: center; justify-content: center; color: $tql-app-text-secondary; font-size: 14px; border-bottom: 2px solid transparent; }
+.filter-active { color: $tql-app-primary; font-weight: 500; border-bottom-color: $tql-app-primary; }
+.task-scroll { flex: 1; }
+.empty-state { padding: 88px 32px 24px; align-items: center; }
+.empty-symbol { width: 64px; height: 64px; align-items: center; justify-content: center; border-radius: 32px; background-color: $tql-app-primary-soft; }
+.empty-check { width: 24px; height: 12px; border-left: 3px solid $tql-app-primary; border-bottom: 3px solid $tql-app-primary; transform: rotate(-45deg); }
+.empty-title { margin-top: 20px; color: $tql-app-text-primary; font-size: 16px; line-height: 24px; font-weight: 500; }
+.empty-desc { margin-top: 8px; color: $tql-app-text-secondary; font-size: 14px; line-height: 22px; text-align: center; }
+.retry-button { margin-top: 20px; height: 44px; padding: 0 24px; border: 1px solid $tql-app-border; border-radius: 6px; background-color: $tql-app-bg-surface; color: $tql-app-primary; font-size: 14px; line-height: 44px; }
+</style>

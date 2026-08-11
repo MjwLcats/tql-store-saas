@@ -1,5 +1,7 @@
 # App tabBar 单页面重构设计
 
+> **已失效（2026-08-11）：** 本方案中的 `.vue` 页面和普通 uni-app 导航实现不再作为开发依据。uni-app x 只能按当前 `.uvue`/`.uts` 规范重新设计和验证。当前依据见 `docs/development/uni-app-x-development.md`。
+
 ## 问题
 
 旧实现同时使用 `pages.json` 原生 tabBar、`uni.switchTab`、四个 tab 页面壳和每页各自创建的自定义 tabBar。tab 页面会被缓存，而每套自定义导航又维护 `visualIndex`、`moving` 和延迟定时器。快速或连续切换时，旧页面定时器与新页面生命周期相互覆盖，导致页面来回跳；失败后的视觉索引没有回滚，又会让后续点击被误判为当前项。

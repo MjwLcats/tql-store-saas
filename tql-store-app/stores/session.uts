@@ -1,0 +1,49 @@
+import type { AuthUser, LoginData } from '@/types/auth.uts'
+
+const TOKEN_KEY = 'tql-store:merchant:token'
+const USER_ID_KEY = 'tql-store:merchant:user-id'
+const TENANT_ID_KEY = 'tql-store:merchant:tenant-id'
+const USERNAME_KEY = 'tql-store:merchant:username'
+const DISPLAY_NAME_KEY = 'tql-store:merchant:display-name'
+
+export const sessionState = reactive({
+	token: '',
+	user: null as AuthUser | null
+})
+
+export function hydrateSession(): boolean {
+	const token = uni.getStorageSync(TOKEN_KEY) as string
+	if (token.length == 0) {
+		return false
+	}
+	const user: AuthUser = {
+		id: Number(uni.getStorageSync(USER_ID_KEY)),
+		tenantId: Number(uni.getStorageSync(TENANT_ID_KEY)),
+		username: uni.getStorageSync(USERNAME_KEY) as string,
+		displayName: uni.getStorageSync(DISPLAY_NAME_KEY) as string,
+		clientType: 'MERCHANT'
+	}
+	sessionState.token = token
+	sessionState.user = user
+	return true
+}
+
+export function saveSession(data: LoginData) {
+	sessionState.token = data.token
+	sessionState.user = data.user
+	uni.setStorageSync(TOKEN_KEY, data.token)
+	uni.setStorageSync(USER_ID_KEY, data.user.id)
+	uni.setStorageSync(TENANT_ID_KEY, data.user.tenantId)
+	uni.setStorageSync(USERNAME_KEY, data.user.username)
+	uni.setStorageSync(DISPLAY_NAME_KEY, data.user.displayName)
+}
+
+export function clearSession() {
+	sessionState.token = ''
+	sessionState.user = null
+	uni.removeStorageSync(TOKEN_KEY)
+	uni.removeStorageSync(USER_ID_KEY)
+	uni.removeStorageSync(TENANT_ID_KEY)
+	uni.removeStorageSync(USERNAME_KEY)
+	uni.removeStorageSync(DISPLAY_NAME_KEY)
+}

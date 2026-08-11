@@ -1,2 +1,0 @@
-export type InventoryTask={id:string|number,storeId?:number,taskName?:string,taskCode?:string,status?:string,plannedStartTime?:string,plannedEndTime?:string}
-export type InventoryItem={snapshotId:string|number,materialCode:string,materialName:string,locationName?:string,bookQuantity?:number,countedQuantity?:number,unitName?:string}

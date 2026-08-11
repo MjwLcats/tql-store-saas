@@ -1,5 +1,7 @@
 # App 接口环境切换与 UI 清理设计
 
+> **已失效（2026-08-11）：** 本方案针对已删除的普通 uni-app/JavaScript 工程，只保留历史追溯价值。不得把 `config/app.js`、Vite 配置或旧 UI 实现复制到 uni-app x。当前依据见 `docs/development/uni-app-x-development.md`。
+
 ## 目标
 
 开发者分别在公司和家中电脑运行 iOS 自定义基座时，可以在 `config/app.js` 中通过一行配置选择对应的 Gateway 地址；同时移除首页顶部品牌眉题及 tabBar 的数字和红点角标。
