@@ -18,14 +18,16 @@ function field(text:string,label:string):string{
 function assetUrl(value:string):string{
   if(value.length==0)return ''
   if(value.startsWith('http://')||value.startsWith('https://')||value.startsWith('file:')||value.startsWith('blob:'))return value
-  return appConfig.apiBaseUrl.replace(/\/$/,'')+'/'+value.replace(/^\//,'')
+  const base=appConfig.apiBaseUrl.endsWith('/')?appConfig.apiBaseUrl.substring(0,appConfig.apiBaseUrl.length-1):appConfig.apiBaseUrl
+  const path=value.startsWith('/')?value.substring(1):value
+  return base+'/'+path
 }
 
 function durationRule(value:string):UTSJSONObject{
   let normalized=value.toLowerCase().replace('秒','').replace('s','').replace('～','-').replace('~','-').replace('至','-').replace('到','-').trim()
   const parts=normalized.split('-')
-  const first=Number(parts[0]??0)
-  const second=Number(parts.length>1?parts[1]:first)
+  const first=parseFloat(parts[0]??'0')
+  const second=parts.length>1?parseFloat(parts[1]):first
   if(first>0&&second>0)return {min:Math.min(first,second),max:Math.max(first,second)} as UTSJSONObject
   return {min:0,max:90} as UTSJSONObject
 }
@@ -36,7 +38,7 @@ export function parseStoryboardShots(task:ContentTask):StoryboardShot[]{
   const markerIndex=source.indexOf(marker)
   const raw=markerIndex>=0?source.substring(markerIndex+marker.length):''
   const segments=raw.length>0?raw.split(/\s*[|｜]\s*/):[] as string[]
-  const expected=Math.min(8,Math.max(1,Number(task.storyboardCount??segments.length??1)))
+  const expected=Math.min(8,Math.max(1,task.storyboardCount??segments.length))
   const result=[] as StoryboardShot[]
   for(let i=0;i<expected;i++){
     const segment=(segments.length>i?segments[i]:'').replace(/^\s*\d+[.．、]\s*/,'').trim()
@@ -53,14 +55,14 @@ export function parseStoryboardShots(task:ContentTask):StoryboardShot[]{
       sampleVideoUrl:assetUrl(field(segment,'样例视频')),
       sampleAspect:aspectText.includes('16:9')||aspectText.includes('横')?'landscape':'portrait',
       durationLabel:duration.length>0?duration:'以后台设置为准',
-      minDuration:Number(rule['min']??0),maxDuration:Number(rule['max']??90)
+      minDuration:rule['min'] as number,maxDuration:rule['max'] as number
     })
   }
   return result
 }
 
 export function validateShotVideo(video:LocalVideo,shot:StoryboardShot):VideoValidation{
-  const duration=Number(video.duration)
+  const duration=video.duration
   if(duration<=0)return {valid:false,message:'无法读取视频时长，请重新选择视频。'}
   if((shot.minDuration>0&&duration<shot.minDuration)||(shot.maxDuration>0&&duration>shot.maxDuration))return {valid:false,message:shot.title+'要求'+shot.durationLabel+'，所选视频为'+duration.toFixed(1)+'秒。'}
   return {valid:true,message:''}

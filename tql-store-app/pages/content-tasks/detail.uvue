@@ -1,23 +1,27 @@
 <template>
   <view class="detail-page">
     <view class="page-top"><view class="page-top-safe-area" :style="'height:'+statusBarHeight+'px'"></view><view class="page-top-row"><button class="back-button" @click="goBack">‹</button><text class="page-title">任务详情</text></view></view>
-    <view class="detail-content-safe-area" :style="'height:'+statusBarHeight+'px'"></view>
+    <scroll-view class="detail-scroll" scroll-y>
+      <view class="detail-scroll-content">
+        <view class="detail-content-safe-area" :style="'height:'+statusBarHeight+'px'"></view>
 
-    <view v-if="loading" class="state-card"><text>正在加载任务…</text></view>
-    <view v-else-if="task==null" class="state-card"><text class="state-title">暂时无法查看任务</text><text class="state-copy">{{error}}</text><button class="primary-button state-button" @click="load">重新加载</button></view>
+        <view v-if="loading" class="state-card"><text>正在加载任务…</text></view>
+        <view v-else-if="task==null" class="state-card"><text class="state-title">暂时无法查看任务</text><text class="state-copy">{{error}}</text><button class="primary-button state-button" @click="load">重新加载</button></view>
 
-    <template v-else>
-      <view class="hero-card"><view class="hero-top"><text class="stage-tag">{{taskStatusLabel(task!)}}</text></view><text class="task-name">{{task!.planName??'未命名任务'}}</text><text class="deadline">{{deadlineLabel(task!.deadline)}}</text></view>
+        <template v-else>
+      <view class="hero-card"><view class="hero-top"><text class="stage-tag">{{displayTaskStatus}}</text></view><text class="task-name">{{task!.planName??'未命名任务'}}</text><text class="deadline">{{displayDeadline}}</text></view>
 
-      <view class="step-sticky"><scroll-view class="step-scroll" scroll-x><view class="step-tabs"><button v-for="(label,index) in stepLabels" :key="label" class="step-tab" :class="step==index?'step-tab--active':''" @click="goStep(index)"><text class="step-index" :class="step==index?'step-index--active':''">{{index+1}}</text><text class="step-title">{{label}}</text></button></view></scroll-view></view>
+      <view v-if="!canExecuteTask" class="state-card task-blocker"><text class="state-title">{{taskBlockerTitle}}</text><text class="state-copy">{{task!.actionHint??taskBlockerCopy}}</text></view>
 
-      <view v-if="step==0" class="panel-card">
+      <view v-if="canExecuteTask" class="step-sticky"><scroll-view class="step-scroll" scroll-x><view class="step-tabs"><button v-for="(label,index) in stepLabels" :key="label" class="step-tab" :class="step==index?'step-tab--active':''" @click="goStep(index)"><text class="step-index" :class="step==index?'step-index--active':''">{{index+1}}</text><text class="step-title">{{label}}</text></button></view></scroll-view></view>
+
+      <view v-if="canExecuteTask&&step==0" class="panel-card">
         <view class="section-head"><text class="card-title">{{isOriginal?'原创视频拍摄要求':'分镜拍摄要求'}}</text><button class="ghost-button ghost-button--mini" @click="copyInstruction">复制要求</button></view>
         <view class="requirement-section"><view class="requirement-head"><text class="requirement-index">1</text><text class="requirement-title">任务要求</text></view><text class="requirement-copy">{{task!.taskInstruction??'暂无任务说明'}}</text></view>
         <view class="notice-box"><text class="notice-title">下一步</text><text class="notice-copy">{{task!.actionHint??'查看任务要求并开始拍摄'}}</text></view>
       </view>
 
-      <view v-else-if="step==1" class="panel-card upload-panel">
+      <view v-else-if="canExecuteTask&&step==1" class="panel-card upload-panel">
         <view class="section-head"><text class="card-title">{{isOriginal?'按要求完成素材采集':'按分镜完成素材采集'}}</text><text class="section-count">{{uploadedCount}}/{{shotDetails.length}}</text></view>
         <scroll-view v-if="!isOriginal" class="shot-switcher" scroll-x><view class="shot-tabs"><button v-for="(shot,index) in shotDetails" :key="shot.title" class="shot-pill" :class="activeShot==index?'shot-pill--active':''" @click="selectShot(index)"><text class="shot-dot" :class="activeShot==index?'shot-dot--active':''">{{videoReady(index)?'✓':index+1}}</text><text>{{shot.title}}</text></button></view></scroll-view>
         <view class="upload-workspace">
@@ -41,7 +45,7 @@
         </view>
       </view>
 
-      <view v-else-if="step==2&&!isOriginal" class="panel-card">
+      <view v-else-if="canExecuteTask&&step==2&&!isOriginal" class="panel-card">
         <view class="section-head"><text class="card-title">确认成片方案</text><text class="section-count">{{draft!.composeReady?'已选择':'待确认'}}</text></view>
         <view class="composed-card">
           <text class="compose-title">合成视频预览</text>
@@ -55,7 +59,7 @@
         <view class="compose-section"><text class="compose-group-title">2. 配乐与画面</text><view class="config-row"><text>背景音乐</text><text>系统默认配乐</text></view><view class="config-row"><text>节点转场</text><switch :checked="draft!.transitionsEnabled" @change="transitionChanged" color="#165DFF"/></view></view>
       </view>
 
-      <view v-else-if="publishStep" class="panel-card">
+      <view v-else-if="canExecuteTask&&publishStep" class="panel-card">
         <view class="section-head"><text class="card-title">复制话题并发布到平台</text><button class="ghost-button ghost-button--mini" @click="copyTopic">复制话题</button></view>
         <view class="topic-box"><text class="publish-label">推荐标题/话题</text><textarea class="topic-textarea" :value="draft!.publishTopic" placeholder="请输入标题或话题" @input="updateTopic"/><view class="topic-add-row"><input class="topic-input" v-model="topicInput" placeholder="添加话题，如 中秋"/><button class="topic-add-button" @click="addTopic">添加</button></view></view>
         <view class="platform-grid"><button v-for="platform in platforms" :key="platform" class="platform-chip platform-chip--compact" :class="draft!.lastPlatform==platform?'platform-chip--active':''" @click="selectPlatform(platform)">{{platform}}</button></view>
@@ -63,12 +67,16 @@
         <view class="notice-box"><text class="notice-title">发布动作</text><text class="notice-copy">选择系统分享面板中的目标 App。发布完成后返回本页，再进入回传步骤填写视频链接。</text></view>
       </view>
 
-      <view v-else class="panel-card">
+      <view v-else-if="canExecuteTask" class="panel-card">
         <view class="section-head"><text class="card-title">回传发布链接</text></view><text class="helper-text">发布完成后，将各平台视频链接填写到这里，便于后台回收发布结果。</text>
         <view class="link-list"><view class="link-card"><text class="link-platform">抖音</text><input class="link-input" :value="linkFor('抖音')" placeholder="请输入 http:// 或 https:// 链接" @input="setLink('抖音',$event.detail.value)"/></view><view class="link-card"><text class="link-platform">视频号</text><input class="link-input" :value="linkFor('视频号')" placeholder="请输入 http:// 或 https:// 链接" @input="setLink('视频号',$event.detail.value)"/></view><view class="link-card"><text class="link-platform">小红书</text><input class="link-input" :value="linkFor('小红书')" placeholder="请输入 http:// 或 https:// 链接" @input="setLink('小红书',$event.detail.value)"/></view><view class="link-card"><text class="link-platform">快手</text><input class="link-input" :value="linkFor('快手')" placeholder="请输入 http:// 或 https:// 链接" @input="setLink('快手',$event.detail.value)"/></view></view>
       </view>
 
-      <view class="detail-bottom-safe-area" :style="'height:'+safeBottom+'px'"></view>
+          <view class="detail-bottom-safe-area" :style="'height:'+safeBottom+'px'"></view>
+        </template>
+      </view>
+    </scroll-view>
+    <template v-if="!loading&&task!=null&&canExecuteTask">
       <view class="bottom-action-shell"><view class="bottom-action"><button class="primary-button" @click="handlePrimaryAction">{{primaryActionLabel}}</button></view><view class="bottom-tab-gap"></view><view class="bottom-safe-area" :style="'height:'+safeBottom+'px'"></view></view>
       <app-tab-bar :active-index="2" :safe-bottom="safeBottom" @change="changeMain"/>
     </template>
@@ -99,12 +107,16 @@ export default {
     activeVideo():LocalVideo|null{if(this.draft==null||this.draft!.videos.length<=this.activeShot)return null;const video=this.draft!.videos[this.activeShot];return video.path.length>0?video:null},
     uploadedCount():number{let total=0;for(let i=0;i<this.shotDetails.length;i++){if(this.videoReady(i))total++}return total},
     sampleAspectLabel():string{return this.activeShotDetail.sampleAspect=='landscape'?'模版 16:9':'模版 9:16'},
+    displayTaskStatus():string{return this.task==null?'':taskStatusLabel(this.task!)},
+    displayDeadline():string{return this.task==null?'':deadlineLabel(this.task!.deadline)},
+    canExecuteTask():boolean{if(this.task==null)return false;const stage=this.task!.stage??'';return ['READY_TO_SHOOT','SHOOTING','NEEDS_REVISION','READY_TO_PUBLISH'].includes(stage)&&this.task!.planStatus!='PAUSED'&&this.task!.planStatus!='TERMINATED'},
+    taskBlockerTitle():string{const stage=this.task?.stage??'';if(stage=='LOCKED')return '任务尚未解锁';if(stage=='COMPLETED')return '任务已完成';if(stage=='EXPIRED')return '任务已过期';if(stage=='TERMINATED'||this.task?.planStatus=='TERMINATED')return '任务已终止';return '任务正在处理'},
+    taskBlockerCopy():string{const stage=this.task?.stage??'';if(stage=='LOCKED')return '请先完成前置训练，达标后任务会自动解锁。';if(stage=='COMPLETED')return '本任务已完成，无需再次提交。';if(stage=='EXPIRED')return '截止时间已过，如需补交请联系任务负责人。';if(stage=='TERMINATED'||this.task?.planStatus=='TERMINATED')return '该任务已停止，不能继续执行。';return '系统正在处理已提交的内容，请稍后查看，无需重复提交。'},
     primaryActionLabel():string{if(this.step==0)return '进入视频上传';if(this.step==1)return this.activeVideo==null?(this.isOriginal?'上传视频':'上传 '+this.activeShotDetail.title+' 视频'):(this.activeShot<this.shotDetails.length-1?'下一个分镜':(this.isOriginal?'去发布视频':'进入成片设置'));if(this.publishStep)return '去发布';if(this.step==this.stepLabels.length-1)return '保存回传信息';return '去发布视频'}
   },
-  onLoad(q:UTSJSONObject){this.syncWindowInsets();this.id=String(q['id']??'');this.draft=loadContentTaskDraft(this.id);this.load()},
+  onLoad(q:UTSJSONObject){this.syncWindowInsets();const rawId=q['id'];this.id=typeof rawId=='string'?rawId:'';this.draft=loadContentTaskDraft(this.id);this.load()},
   onReady(){this.syncWindowInsets();setTimeout(()=>this.syncWindowInsets(),80)},
   methods:{
-    deadlineLabel,taskStatusLabel,
     syncWindowInsets(){const insets=getWindowInsets();this.statusBarHeight=insets.statusBarHeight;this.safeBottom=insets.bottom},
     async load(){this.loading=true;this.error='';try{this.task=await fetchContentTask(this.id);this.normalizeVideoSlots();this.activeShot=this.firstUnfinishedShotIndex();const stage=this.task!.stage??'';if(['READY_TO_SHOOT','SHOOTING','NEEDS_REVISION'].includes(stage))this.step=1;else if(['PROCESSING','PENDING_REVIEW'].includes(stage))this.step=2;else if(stage=='READY_TO_PUBLISH')this.step=this.isOriginal?2:3;else if(stage=='COMPLETED')this.step=this.stepLabels.length-1}catch(e:any){if(getToken().length==0){uni.reLaunch({url:'/pages/index/index'});return}this.error=e.message??'任务加载失败'}finally{this.loading=false}},
     save(){saveContentTaskDraft(this.id,this.draft!)},
@@ -114,7 +126,7 @@ export default {
     videoReady(i:number):boolean{return this.draft!=null&&this.draft!.videos.length>i&&this.draft!.videos[i].path.length>0},
     selectShot(i:number){this.activeShot=i},
     firstUnfinishedShotIndex():number{for(let i=0;i<this.shotDetails.length;i++){if(!this.videoReady(i))return i}return 0},
-    chooseVideo(){const shot=this.activeShotDetail;uni.chooseVideo({sourceType:['album','camera'],compressed:true,maxDuration:Math.min(90,Math.max(1,Math.ceil(shot.maxDuration))),success:(r)=>{const video={name:'分镜'+(this.activeShot+1)+'视频',poster:r.thumbTempFilePath??'',path:r.tempFilePath,duration:Number(r.duration),size:Number(r.size),width:Number(r.width),height:Number(r.height)} as LocalVideo;const validation=validateShotVideo(video,shot);if(!validation.valid){uni.showModal({title:'视频时长不符合要求',content:validation.message,showCancel:false});return}while(this.draft!.videos.length<=this.activeShot)this.draft!.videos.push(this.emptyVideo());this.draft!.videos[this.activeShot]=video;this.draft!.materialValidated=false;this.save();uni.showToast({title:'视频已保存到草稿',icon:'success'})}})},
+    chooseVideo(){const shot=this.activeShotDetail;uni.chooseMedia({count:1,mediaType:['video'],sourceType:['album','camera'],maxDuration:Math.min(30,Math.max(3,Math.ceil(shot.maxDuration))),success:(r)=>{if(r.tempFiles.length==0)return;const f=r.tempFiles[0];const video={name:'分镜'+(this.activeShot+1)+'视频',poster:f.thumbTempFilePath??'',path:f.tempFilePath,duration:f.duration??0,size:f.byteSize??f.size,width:f.width??0,height:f.height??0} as LocalVideo;const validation=validateShotVideo(video,shot);if(!validation.valid){uni.showModal({title:'视频时长不符合要求',content:validation.message,showCancel:false});return}while(this.draft!.videos.length<=this.activeShot)this.draft!.videos.push(this.emptyVideo());this.draft!.videos[this.activeShot]=video;this.draft!.materialValidated=false;this.save();uni.showToast({title:'视频已保存到草稿',icon:'success'})}})},
     preview(path:string){uni.navigateTo({url:'/pages/content-tasks/player?src='+encodeURIComponent(path)})},
     previewSample(){if(this.activeShotDetail.sampleVideoUrl.length==0){uni.showToast({title:'暂无样例视频',icon:'none'});return}uni.navigateTo({url:'/pages/content-tasks/player?src='+encodeURIComponent(this.activeShotDetail.sampleVideoUrl)+'&aspect='+(this.activeShotDetail.sampleAspect=='landscape'?'16:9':'9:16')})},
     removeVideo(i:number){while(this.draft!.videos.length<=i)this.draft!.videos.push(this.emptyVideo());this.draft!.videos[i]=this.emptyVideo();this.draft!.materialValidated=false;this.save()},
@@ -124,7 +136,7 @@ export default {
     next(){if(this.step==1&&!this.validateMaterials())return;this.step++},
     handlePrimaryAction(){if(this.step==0){this.step=1;return}if(this.step==1){if(this.activeVideo==null){this.chooseVideo();return}if(this.activeShot<this.shotDetails.length-1){this.activeShot++;return}this.next();return}if(this.publishStep){this.shareVideo();return}if(this.step==this.stepLabels.length-1){this.saveLinks();return}this.step++},
     audioChanged(e:UniSwitchChangeEvent){this.draft!.originalAudioEnabled=e.detail.value;this.save()},transitionChanged(e:UniSwitchChangeEvent){this.draft!.transitionsEnabled=e.detail.value;this.save()},
-    chooseComposedVideo(){uni.chooseVideo({sourceType:['album'],compressed:false,success:(r)=>{this.draft!.composedVideoUrl=r.tempFilePath;this.draft!.composeReady=true;this.save();uni.showToast({title:'测试视频已选择',icon:'success'})}})},
+    chooseComposedVideo(){uni.chooseMedia({count:1,mediaType:['video'],sourceType:['album'],success:(r)=>{if(r.tempFiles.length==0)return;this.draft!.composedVideoUrl=r.tempFiles[0].tempFilePath;this.draft!.composeReady=true;this.save();uni.showToast({title:'测试视频已选择',icon:'success'})}})},
     saveComposedVideo(){
       const source=this.draft!.composedVideoUrl
       if(source.length==0){uni.showToast({title:'请先上传测试视频',icon:'none'});return}
@@ -143,7 +155,7 @@ export default {
       uni.saveVideoToPhotosAlbum({filePath:path,success:()=>{this.savingVideo=false;uni.showToast({title:'已保存到相册',icon:'success'})},fail:(e)=>{this.savingVideo=false;uni.showModal({title:'保存失败',content:e.errMsg??'请检查相册权限后重试',showCancel:false})}})
       // #endif
     },
-    updateTopic(e:any){this.draft!.publishTopic=String(e.detail.value??'');this.save()},
+    updateTopic(e:UniInputEvent){this.draft!.publishTopic=e.detail.value;this.save()},
     addTopic(){let value=this.topicInput.trim();if(value.length==0)return;if(!value.startsWith('#'))value='#'+value;const current=this.draft!.publishTopic.trim();if(current.indexOf(value)<0)this.draft!.publishTopic=(current.length>0?current+' ':'')+value;this.topicInput='';this.save()},
     copyTopic(){uni.setClipboardData({data:this.draft!.publishTopic,success:()=>uni.showToast({title:'话题已复制',icon:'success'})})},
     selectPlatform(p:string){this.draft!.lastPlatform=p;this.draft!.selectedPlatforms=[p]as string[];this.save()},
@@ -154,12 +166,12 @@ export default {
       if(source.length==0){for(let i=0;i<this.draft!.videos.length;i++){if(this.draft!.videos[i].path.length>0){source=this.draft!.videos[i].path;break}}}
       if(source.length==0){uni.showModal({title:'暂无可分享视频',content:'请先在“成片”步骤上传一个测试视频。',showCancel:false});return}
       this.sharingVideo=true
-      try{const remote=source.startsWith('http://')||source.startsWith('https://');await shareSystemVideo({title:this.task?.planName??'同庆楼任务成片',text:this.draft!.publishTopic,videoPath:remote?'':source,remoteUrl:remote?source:''});uni.showToast({title:'已调起系统分享',icon:'success'})}catch(e:any){const message=String(e.message??'系统分享调用失败');if(message.toLowerCase().indexOf('cancel')<0)uni.showModal({title:'分享失败',content:message,showCancel:false})}finally{this.sharingVideo=false}
+      try{const remote=source.startsWith('http://')||source.startsWith('https://');await shareSystemVideo({title:this.task?.planName??'同庆楼任务成片',text:this.draft!.publishTopic,videoPath:remote?'':source,remoteUrl:remote?source:''});uni.showToast({title:'已调起系统分享',icon:'success'})}catch(e:any){let message='系统分享调用失败';if(e instanceof Error)message=e.message;if(message.toLowerCase().indexOf('cancel')<0)uni.showModal({title:'分享失败',content:message,showCancel:false})}finally{this.sharingVideo=false}
     },
-    linkFor(p:string):string{const v=this.draft!.publishLinks.find((x:UTSJSONObject)=>x['platform']==p);return v==null?'':String(v['url']??'')},
+    linkFor(p:string):string{const v=this.draft!.publishLinks.find((x:UTSJSONObject)=>x['platform']==p);if(v==null)return '';const url=v['url'];return typeof url=='string'?url:''},
     setLink(p:string,url:string){const v=this.draft!.publishLinks.find((x:UTSJSONObject)=>x['platform']==p);if(v==null)this.draft!.publishLinks.push({platform:p,url} as UTSJSONObject);else v['url']=url},
-    saveLinks(){if(!this.draft!.publishLinks.some((x:UTSJSONObject)=>String(x['url']??'').startsWith('http'))){uni.showToast({title:'请至少填写一条有效链接',icon:'none'});return}this.save();uni.showToast({title:'草稿已保存',icon:'success'})},
-    goBack(){uni.navigateBack({fail:()=>uni.reLaunch({url:'/pages/content-tasks/index?category=TODO'})})},
+    saveLinks(){if(!this.draft!.publishLinks.some((x:UTSJSONObject)=>{const url=x['url'];return typeof url=='string'&&url.startsWith('http')})){uni.showToast({title:'请至少填写一条有效链接',icon:'none'});return}this.save();uni.showToast({title:'草稿已保存',icon:'success'})},
+    goBack(){uni.navigateBack({fail:()=>{uni.reLaunch({url:'/pages/content-tasks/index?category=TODO'})}})},
     changeMain(i:number){if(i==2)return;uni.reLaunch({url:'/pages/home/index?tab='+i})}
   }
 }
@@ -185,7 +197,13 @@ export default {
 <style>
 /* #ifdef WEB */
 .detail-page{min-height:100vh}.page-top{background:rgba(245,246,247,.98);backdrop-filter:blur(18rpx)}.step-sticky{position:sticky;top:104rpx;z-index:50;background:rgba(245,246,247,.96);backdrop-filter:blur(18rpx)}.step-scroll{position:relative;top:auto;z-index:auto;margin-top:18rpx;padding-bottom:12rpx;transform:none;background:transparent}.upload-panel{margin-top:18rpx;padding-top:28rpx}.bottom-action-shell{background:rgba(245,246,247,.96)}
-.detail-page{overflow:visible}
 .upload-panel{overflow:visible}.upload-panel .section-head{position:sticky;top:208rpx;z-index:49;padding-top:8rpx;padding-bottom:8rpx;background:#fff}
+/* #endif */
+</style>
+
+<style>
+.detail-page{position:relative;box-sizing:border-box;width:100%;height:100%;padding:0;overflow:hidden;background:#f5f6f7;color:#1d2129}.detail-scroll{width:100%;height:100%}.detail-scroll-content{box-sizing:border-box;padding-top:128rpx;padding-right:32rpx;padding-bottom:248rpx;padding-left:32rpx}.step-scroll{transform:none}.upload-panel{margin-top:18rpx;padding-top:28rpx}
+/* #ifdef WEB */
+.detail-page{height:100vh;overflow:hidden}
 /* #endif */
 </style>

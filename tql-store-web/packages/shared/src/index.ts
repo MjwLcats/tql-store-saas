@@ -28,6 +28,8 @@ export interface AgentChatResult {
   conversationId: string;
   answer: string;
   model: string;
+  responseType: 'ANSWER' | 'CLARIFICATION';
+  suggestedReplies: string[];
 }
 
 export interface AgentMessageItem {

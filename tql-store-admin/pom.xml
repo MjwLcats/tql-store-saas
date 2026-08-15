@@ -31,6 +31,7 @@
         <module>tql-store-message</module>
         <module>tql-store-scheduler</module>
         <module>tql-store-cost</module>
+        <module>untitled</module>
     </modules>
 
     <properties>
@@ -39,7 +40,15 @@
         <spring-cloud-alibaba.version>2023.0.1.0</spring-cloud-alibaba.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.parameters>true</maven.compiler.parameters>
+        <douyin.openapi.sdk.version>1.0.8</douyin.openapi.sdk.version>
     </properties>
+
+    <repositories>
+        <repository>
+            <id>douyin-openapi-repo</id>
+            <url>https://artifacts-cn-beijing.volces.com/repository/douyin-openapi/</url>
+        </repository>
+    </repositories>
 
     <dependencyManagement>
         <dependencies>

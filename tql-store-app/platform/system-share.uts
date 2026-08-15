@@ -10,6 +10,6 @@ if(shareSource!=null&&shareSource!.length>0){try{const response=await fetch(shar
 if(navigator.share!=null){await navigator.share(data);return}if(options.url!=null){await navigator.clipboard.writeText(options.url!);uni.showToast({title:'链接已复制',icon:'success'});return}throw new Error('当前浏览器不支持系统分享')
 // #endif
 // #ifndef WEB
-return new Promise<void>((resolve,reject)=>nativeShare.shareWithSystem({type:'video',title:options.title,summary:options.text,videoUrl:options.videoPath,remoteUrl:options.remoteUrl,success:()=>resolve(),fail:(e)=>reject(new Error(e.errMsg))}as nativeShare.UxShareOptions))
+return new Promise<void>((resolve,reject)=>nativeShare.shareWithSystem({type:'video',title:options.title,summary:options.text,videoUrl:options.videoPath,remoteUrl:options.remoteUrl,success:(result:nativeShare.UxShareResult)=>resolve(),fail:(e:nativeShare.UxShareResult)=>reject(new Error(e.errMsg))}as nativeShare.UxShareOptions))
 // #endif
 }

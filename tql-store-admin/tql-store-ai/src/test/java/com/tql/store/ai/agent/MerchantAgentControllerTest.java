@@ -19,7 +19,7 @@ class MerchantAgentControllerTest {
     @Test
     void merchantCanChatWithinGatewayIdentity() {
         AgentChatRequest request = new AgentChatRequest(null, "如何降低损耗？");
-        AgentChatResponse result = new AgentChatResponse("conversation-1", "先核对领用和报损。", "qwen3:8b");
+        AgentChatResponse result = AgentChatResponse.answer("conversation-1", "先核对领用和报损。", "qwen3:8b");
         when(service.chat(10001L, 2L, "店长", request)).thenReturn(result);
 
         ApiResponse<AgentChatResponse> response = controller.chat(10001L, 2L, "MERCHANT", "店长", request);

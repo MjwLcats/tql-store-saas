@@ -28,6 +28,7 @@
 <script lang="uts">
 import { login } from '@/services/auth.uts'
 import { getSession, saveSession } from '@/repositories/session.uts'
+import { consumePendingPushRoute, refreshPushRegistration } from '@/platform/push-notification.uts'
 
 export default {
   data() { return { merchantNo: '', username: '', password: '', active: '', passwordVisible: false, loading: false } },
@@ -42,8 +43,10 @@ export default {
       try {
         const result = await login(this.merchantNo, this.username, this.password)
         saveSession(result)
+        refreshPushRegistration()
         uni.showToast({ title: result.user.displayName != null ? '欢迎回来，' + result.user.displayName : '登录成功', icon: 'success', duration: 900 })
-        setTimeout(() => uni.reLaunch({ url: '/pages/home/index' }), 420)
+        const pendingRoute = consumePendingPushRoute()
+        setTimeout(() => { uni.reLaunch({ url: pendingRoute.length > 0 ? pendingRoute : '/pages/home/index' }) }, 420)
       } catch (error: any) {
         uni.showToast({ title: error.message ?? '登录失败，请稍后重试', icon: 'none' })
       } finally { this.loading = false }

@@ -1,9 +1,15 @@
 <template><slot /></template>
 <script lang="uts">
 import { shareVideo } from '@/platform/system-share.uts'
+import { consumePendingPushRoute, installPushNotificationListener, refreshPushRegistration } from '@/platform/push-notification.uts'
+import { getToken } from '@/repositories/session.uts'
+let firstBackTime=0
 export default {
-  data(){return{firstBackTime:0}},
   onLaunch(){
+    installPushNotificationListener()
+    refreshPushRegistration()
+    const pendingRoute=consumePendingPushRoute()
+    if(pendingRoute.length>0&&getToken().length>0)setTimeout(()=>{uni.reLaunch({url:pendingRoute})},260)
     uni.$on('system-share:video', async (path:string)=>{
       try{await shareVideo({title:'同庆楼短视频',text:'请使用目标平台完成发布',videoPath:path})}
       catch(error:any){uni.showToast({title:error.message??'分享失败',icon:'none'})}
@@ -11,8 +17,8 @@ export default {
   },
 // #ifdef APP-ANDROID || APP-HARMONY
   onLastPageBackPress(){
-  if(this.firstBackTime==0||Date.now()-this.firstBackTime>2000){
-    this.firstBackTime=Date.now()
+  if(firstBackTime==0||Date.now()-firstBackTime>2000){
+    firstBackTime=Date.now()
     uni.showToast({title:'再按一次退出应用',position:'bottom'})
     return
   }

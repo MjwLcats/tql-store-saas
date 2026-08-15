@@ -9,17 +9,20 @@ export function clearSession(): void {
 }
 
 export function getToken(): string {
-  const session = uni.getStorageSync<Session>(SESSION_KEY)
+  const rawSession = uni.getStorageSync(SESSION_KEY)
+  const session = rawSession == null ? null : rawSession as Session
   if (session != null && session.expiresAt > 0 && session.expiresAt <= Date.now()) {
     clearSession()
     return ''
   }
-  return uni.getStorageSync<string>(TOKEN_KEY) ?? ''
+  const token = uni.getStorageSync(TOKEN_KEY)
+  return token == null ? '' : token as string
 }
 
 export function getSession(): Session | null {
   if (getToken().length == 0) return null
-  return uni.getStorageSync<Session>(SESSION_KEY)
+  const session = uni.getStorageSync(SESSION_KEY)
+  return session == null ? null : session as Session
 }
 
 export function saveSession(result: LoginResult): void {

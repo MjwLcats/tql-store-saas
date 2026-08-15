@@ -3,6 +3,7 @@ import { buildResult } from '../unierror.uts'
 import { share } from './UxShare.ets'
 import { photoAccessHelper } from '@kit.MediaLibraryKit'
 import { BusinessError } from '@kit.BasicServicesKit'
+import { UIContext } from '@kit.ArkUI'
 
 export const shareWithSystem: ShareWithSystem = function(options: UxShareOptions) {
 	if (options.remoteUrl != null && options.remoteUrl != '') {
@@ -23,17 +24,31 @@ function invoke(options: UxShareOptions, imagePath: string, videoPath: string, f
 		options.fail?.(e)
 		options.complete?.(e)
 	}
+	const uiContext: UIContext | null = UTSHarmony.getCurrentWindow()?.getUIContext() ?? null
+	if (uiContext == null) {
+		fail('无法获取 UIContext')
+		return
+	}
+	const resolvedImage = resolveLocalPath(imagePath != '' ? imagePath : (options.imageUrl ?? ''))
+	const resolvedVideo = resolveLocalPath(videoPath != '' ? videoPath : (options.videoUrl ?? ''))
+	const resolvedFile = resolveLocalPath(filePath != '' ? filePath : (options.filePath ?? ''))
 	share(
+		uiContext,
 		options.type,
 		options.title ?? '',
 		options.summary ?? '',
 		options.href ?? '',
-		imagePath != '' ? imagePath : (options.imageUrl ?? ''),
-		videoPath != '' ? videoPath : (options.videoUrl ?? ''),
-		filePath != '' ? filePath : (options.filePath ?? ''),
+		resolvedImage,
+		resolvedVideo,
+		resolvedFile,
 		success,
 		fail
 	)
+}
+
+function resolveLocalPath(path: string): string {
+	if (path == '' || path.indexOf('://') >= 0) return path
+	return UTSHarmony.convert2AbsFullPath(path)
 }
 
 function downloadThenShare(options: UxShareOptions) {
@@ -67,11 +82,10 @@ function downloadThenShare(options: UxShareOptions) {
 
 export const chooseAndShareVideo: ChooseAndShareVideo = function(options) {
 	const picker = new photoAccessHelper.PhotoViewPicker()
-	picker.select({
-		MIMEType: photoAccessHelper.PhotoViewMIMETypes.VIDEO,
-		maxSelectNumber: 1,
-		preselectedUris: new Array<string>()
-	}).then((result: photoAccessHelper.PhotoSelectResult) => {
+	const pickerOptions = new photoAccessHelper.PhotoSelectOptions()
+	pickerOptions.MIMEType = photoAccessHelper.PhotoViewMIMETypes.VIDEO_TYPE
+	pickerOptions.maxSelectNumber = 1
+	picker.select(pickerOptions).then((result: photoAccessHelper.PhotoSelectResult) => {
 		const uris = result.photoUris
 		if (uris == null || uris.length == 0) {
 			const e = buildResult('取消选择视频', 'harmony')

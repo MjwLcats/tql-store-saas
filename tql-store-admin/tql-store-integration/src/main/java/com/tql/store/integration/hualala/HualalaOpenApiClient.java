@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -50,6 +51,108 @@ public class HualalaOpenApiClient {
                 .retrieve()
                 .body(String.class);
         return parseResponse(responseBody);
+    }
+
+    public List<HualalaBillRecord> queryShopBills(String shopId, LocalDate reportDate) {
+        properties.validate();
+        if (shopId == null || shopId.isBlank()) {
+            throw new IllegalArgumentException("哗啦啦门店ID不能为空");
+        }
+        if (reportDate == null) {
+            throw new IllegalArgumentException("营业日期不能为空");
+        }
+        int pageSize = 50;
+        int pageNo = 1;
+        int totalSize = Integer.MAX_VALUE;
+        List<HualalaBillRecord> bills = new ArrayList<>();
+        while (bills.size() < totalSize) {
+            JsonNode data = queryBillPage(shopId, reportDate, pageNo, pageSize);
+            JsonNode pageInfo = data.path("pageResponseInfo");
+            totalSize = integer(pageInfo, "totalSize", 0);
+            JsonNode billDetails = data.path("billDetail");
+            if (!billDetails.isArray()) {
+                throw new IllegalStateException("哗啦啦账单接口缺少 billDetail");
+            }
+            for (JsonNode bill : billDetails) {
+                bills.add(new HualalaBillRecord(
+                        bill.deepCopy(), nodes(bill.path("foodDetail")), nodes(bill.path("payDetail"))));
+            }
+            if (billDetails.isEmpty() || bills.size() >= totalSize) {
+                break;
+            }
+            pageNo++;
+        }
+        return bills;
+    }
+
+    private JsonNode queryBillPage(String shopId, LocalDate reportDate, int pageNo, int pageSize) {
+        long timestamp = System.currentTimeMillis();
+        String requestBody;
+        try {
+            requestBody = objectMapper.writeValueAsString(objectMapper.createObjectNode()
+                    .put("groupID", Long.parseLong(properties.groupId()))
+                    .put("shopID", Long.parseLong(shopId))
+                    .put("reportDate", Integer.parseInt(reportDate.format(DateTimeFormatter.BASIC_ISO_DATE)))
+                    .put("pageNo", pageNo)
+                    .put("pageSize", pageSize));
+        } catch (JsonProcessingException | NumberFormatException exception) {
+            throw new IllegalStateException("哗啦啦账单请求参数不正确", exception);
+        }
+        String signature = md5(properties.appKey() + properties.appSecret() + timestamp + requestBody);
+        String responseBody = restClient.post()
+                .uri("/report/getShopBillDetail")
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .header("traceID", UUID.randomUUID().toString())
+                .header("groupID", properties.groupId())
+                .header("shopID", shopId)
+                .body(form(timestamp, signature, requestBody))
+                .retrieve()
+                .body(String.class);
+        return parseBillPage(responseBody);
+    }
+
+    private JsonNode parseBillPage(String responseBody) {
+        if (responseBody == null || responseBody.isBlank()) {
+            throw new IllegalStateException("哗啦啦账单接口返回为空");
+        }
+        try {
+            JsonNode root = objectMapper.readTree(responseBody);
+            if ("10012_204".equals(text(root, "code"))) {
+                var emptyData = objectMapper.createObjectNode();
+                emptyData.putObject("responseHeader").put("code", "000").put("msg", text(root, "message"));
+                emptyData.putObject("pageResponseInfo").put("totalSize", "0");
+                emptyData.putArray("billDetail");
+                return emptyData;
+            }
+            if (!"000".equals(text(root, "code"))) {
+                throw new IllegalStateException("哗啦啦账单接口调用失败：" + text(root, "message"));
+            }
+            JsonNode data = root.path("data");
+            JsonNode responseHeader = data.path("responseHeader");
+            if (!"000".equals(text(responseHeader, "code"))) {
+                throw new IllegalStateException("哗啦啦账单接口业务失败：" + text(responseHeader, "msg"));
+            }
+            return data;
+        } catch (JsonProcessingException exception) {
+            throw new IllegalStateException("哗啦啦账单接口返回的 JSON 无法解析", exception);
+        }
+    }
+
+    private List<JsonNode> nodes(JsonNode array) {
+        if (!array.isArray()) return List.of();
+        List<JsonNode> result = new ArrayList<>(array.size());
+        array.forEach(node -> result.add(node.deepCopy()));
+        return List.copyOf(result);
+    }
+
+    private int integer(JsonNode node, String field, int defaultValue) {
+        String value = text(node, field);
+        if (value == null || value.isBlank()) return defaultValue;
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException exception) {
+            throw new IllegalStateException("哗啦啦账单分页字段格式不正确：" + field, exception);
+        }
     }
 
     private MultiValueMap<String, String> form(long timestamp, String signature, String requestBody) {

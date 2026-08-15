@@ -11,23 +11,33 @@ export function requestRaw(options: HttpOptions): Promise<any> {
     headers['X-Client-Type'] = appConfig.clientType
     const token = getToken()
     if (token.length > 0) headers['Authorization'] = 'Bearer ' + token
+    const baseUrl = appConfig.apiBaseUrl.endsWith('/')
+      ? appConfig.apiBaseUrl.substring(0, appConfig.apiBaseUrl.length - 1)
+      : appConfig.apiBaseUrl
+    const method: RequestMethod = options.method ?? 'GET'
+    const timeout: number = options.timeout ?? appConfig.requestTimeout
 
     uni.request({
-      url: appConfig.apiBaseUrl.replace(/\/$/, '') + options.url,
-      method: options.method ?? 'GET',
+      url: baseUrl + options.url,
+      method,
       data: options.data,
       header: headers,
       dataType: 'json',
-      timeout: options.timeout ?? appConfig.requestTimeout,
+      timeout,
       success: (response: RequestSuccess<any>) => {
         const body = response.data as UTSJSONObject
-        const businessCode = Number(body['code'] ?? 0)
+        const rawCode = body['code']
+        let businessCode = 0
+        if (typeof rawCode == 'number') businessCode = rawCode
+        else if (typeof rawCode == 'string') businessCode = parseInt(rawCode)
         if (response.statusCode >= 200 && response.statusCode < 300 && businessCode == 200) {
-          resolve(body['data'] as T)
+          const responseData = body['data']
+          resolve(responseData == null ? new UTSJSONObject() : responseData)
           return
         }
         if (response.statusCode == 401 || businessCode == 401) clearSession()
-        const message = body['message'] == null ? ('请求失败（' + response.statusCode + '）') : String(body['message'])
+        const rawMessage = body['message']
+        const message = typeof rawMessage == 'string' ? rawMessage : ('请求失败（' + response.statusCode + '）')
         reject(new Error(message))
       },
       fail: (error: RequestFail) => {
@@ -43,6 +53,6 @@ export function requestRaw(options: HttpOptions): Promise<any> {
 
 export function request<T>(options: HttpOptions): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    requestRaw(options).then((data: any) => resolve(data as T)).catch((error: any) => reject(error))
+    requestRaw(options).then((data: any) => resolve(data as T), (error: any) => reject(error))
   })
 }

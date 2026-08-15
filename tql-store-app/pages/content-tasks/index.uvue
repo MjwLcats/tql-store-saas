@@ -21,11 +21,11 @@
     <view v-else-if="error.length>0" class="state-card"><text class="state-icon">!</text><text class="state-title">任务加载失败</text><text class="state-copy">{{error}}</text><button class="state-button" @click="load">重新加载</button></view>
     <view v-else-if="visible.length==0" class="state-card"><text class="empty-mark">✓</text><text class="state-title">{{emptyTitle}}</text><text class="state-copy">后台下发新的短视频发布计划后，会自动出现在这里</text></view>
     <view v-else class="task-list">
-      <button v-for="task in visible" :key="String(task.id)" class="task-card" @click="open(task)">
-        <view class="card-head"><text class="activity-name">{{task.activityName??'AI短视频'}}</text><text class="stage-tag" :class="'stage-tag--'+taskTone(task)">{{taskStatusLabel(task)}}</text></view>
-        <view class="task-name-line"><text class="task-name">{{task.planName??'未命名任务'}}</text><text class="creation-tag">{{creationLabel(task)}}</text></view>
+      <button v-for="task in visible" :key="task.id" class="task-card" @click="open(task)">
+        <view class="card-head"><text class="activity-name">{{task.activityName??'AI短视频'}}</text><text class="stage-tag" :class="'stage-tag--'+displayTaskTone(task)">{{displayTaskStatus(task)}}</text></view>
+        <view class="task-name-line"><text class="task-name">{{task.planName??'未命名任务'}}</text><text class="creation-tag">{{displayCreationLabel(task)}}</text></view>
         <text class="task-instruction">{{task.taskInstruction??'暂无任务说明'}}</text>
-        <view class="task-meta"><text class="deadline">{{deadlineLabel(task.deadline)}}</text><text class="task-arrow">›</text></view>
+        <view class="task-meta"><text class="deadline">{{displayDeadline(task)}}</text><text class="task-arrow">›</text></view>
         <view class="next-step"><text class="next-step-label">下一步</text><text class="next-step-value">{{task.actionHint??'查看任务要求并开始执行'}}</text></view>
       </button>
     </view>
@@ -42,24 +42,32 @@ import { creationLabel, deadlineLabel, taskStatusLabel, taskTone } from '@/utils
 import { getWindowInsets } from '@/utils/window-insets.uts'
 import { getToken } from '@/repositories/session.uts'
 
+type TaskCategoryOption = {
+  label:string,
+  value:string
+}
+
 export default {
   components:{AppTabBar},
-  data(){return{category:'TODO',keyword:'',loading:true,error:'',tasks:[] as ContentTask[],statusBarHeight:0,safeBottom:0,categories:[{label:'全部',value:'ALL'},{label:'待完成',value:'TODO'},{label:'处理中',value:'PROCESSING'},{label:'已完成',value:'COMPLETED'},{label:'异常',value:'EXCEPTION'}]}},
+  data(){return{category:'TODO',keyword:'',loading:true,error:'',tasks:[] as ContentTask[],statusBarHeight:0,safeBottom:0,categories:[{label:'全部',value:'ALL'},{label:'待完成',value:'TODO'},{label:'处理中',value:'PROCESSING'},{label:'已完成',value:'COMPLETED'},{label:'异常',value:'EXCEPTION'}] as TaskCategoryOption[]}},
   computed:{
     visible():ContentTask[]{const k=this.keyword.trim().toLowerCase();if(k.length==0)return this.tasks;return this.tasks.filter((t:ContentTask)=>((t.planName??'')+(t.activityName??'')+(t.taskInstruction??'')).toLowerCase().includes(k))},
     currentFilterLabel():string{for(let i=0;i<this.categories.length;i++){if(this.categories[i].value==this.category)return this.categories[i].label}return '全部'},
     emptyTitle():string{if(this.keyword.length>0)return '没有找到匹配的任务';return this.category=='TODO'?'当前没有待完成任务':'该分类下暂无任务'}
   },
-  onLoad(q:UTSJSONObject){this.syncWindowInsets();const requested=(q['category'] as string|null)??'TODO';for(let i=0;i<this.categories.length;i++){if(this.categories[i].value==requested)this.category=requested}this.load()},
+  onLoad(q:UTSJSONObject){this.syncWindowInsets();const raw=q['category'];const requested=typeof raw=='string'?raw:'TODO';for(let i=0;i<this.categories.length;i++){if(this.categories[i].value==requested)this.category=requested}this.load()},
   onReady(){this.syncWindowInsets();setTimeout(()=>this.syncWindowInsets(),80)},
   onPullDownRefresh(){this.load().finally(()=>uni.stopPullDownRefresh())},
   methods:{
-    creationLabel,deadlineLabel,taskStatusLabel,taskTone,
+    displayCreationLabel(t:ContentTask):string{return creationLabel(t)},
+    displayDeadline(t:ContentTask):string{return deadlineLabel(t.deadline)},
+    displayTaskStatus(t:ContentTask):string{return taskStatusLabel(t)},
+    displayTaskTone(t:ContentTask):string{return taskTone(t)},
     syncWindowInsets(){const insets=getWindowInsets();this.statusBarHeight=insets.statusBarHeight;this.safeBottom=insets.bottom},
     async load(){this.loading=true;this.error='';try{this.tasks=await fetchContentTasks(this.category)}catch(e:any){if(getToken().length==0){uni.reLaunch({url:'/pages/index/index'});return}this.error=e.message??'请检查网络后重试'}finally{this.loading=false}},
     change(v:string){if(v==this.category)return;this.category=v;this.keyword='';this.load()},
     open(t:ContentTask){uni.navigateTo({url:'/pages/content-tasks/detail?id='+t.id})},
-    goBack(){uni.navigateBack({fail:()=>uni.reLaunch({url:'/pages/home/index?tab=2'})})},
+    goBack(){uni.navigateBack({fail:()=>{uni.reLaunch({url:'/pages/home/index?tab=2'})}})},
     changeMain(i:number){if(i==2)return;uni.reLaunch({url:'/pages/home/index?tab='+i})}
   }
 }

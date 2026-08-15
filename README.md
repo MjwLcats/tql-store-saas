@@ -8,7 +8,7 @@
 | --- | --- |
 | `tql-store-admin/` | Java 17 / Spring Boot / Spring Cloud 多模块后端 |
 | `tql-store-web/` | Vue 3 + TypeScript + pnpm workspace，包含平台端和商家端 |
-| `tql-store-uniappx/` | 当前 uni-app x 移动端 |
+| `tql-store-app/` | 当前 uni-app x 移动端（uvue/uts，HBuilderX 开发） |
 | `docs/` | 项目、架构、产品、研发与运维文档 |
 
 先阅读：
@@ -24,6 +24,6 @@
 2. 按 `tql-store-admin/sql/init/tql_store_saas.sql` 初始化本地数据库。
 3. 启动认证、系统、运营、集成和网关服务。
 4. 在 `tql-store-web` 执行 `pnpm install`，再运行 `pnpm dev:merchant` 或 `pnpm dev:platform`。
-5. 移动端使用 HBuilderX 打开 `tql-store-uniappx`。
+5. 移动端使用 HBuilderX 打开 `tql-store-app`。
 
 任何密码、Token、真实客户数据、上传素材、日志、依赖缓存和构建产物都不得提交到仓库。

@@ -1,4 +1,5 @@
 export type ApiProfile = 'company' | 'home' | 'local'
+export type AppConfig = { apiProfile: ApiProfile, apiBaseUrl: string, clientType: string, requestTimeout: number }
 
 // 本地联调默认访问当前开发机；发布包必须显式改为测试/生产 HTTPS 地址。
 const ACTIVE_PROFILE: ApiProfile = 'local'
@@ -14,7 +15,7 @@ let apiBaseUrl = profiles.get(ACTIVE_PROFILE) ?? 'http://127.0.0.1:8080'
 apiBaseUrl = ''
 // #endif
 
-export const appConfig = {
+export const appConfig: AppConfig = {
   apiProfile: ACTIVE_PROFILE,
   apiBaseUrl,
   clientType: 'MERCHANT',

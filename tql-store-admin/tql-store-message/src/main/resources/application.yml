@@ -3,9 +3,30 @@ server:
 spring:
   application:
     name: tql-store-message
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:117.72.61.52}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:tql_store_saas}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&useSSL=false
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:123456}
+    driver-class-name: com.mysql.cj.jdbc.Driver
   cloud:
     nacos:
       discovery:
         enabled: ${NACOS_DISCOVERY_ENABLED:false}
         server-addr: ${NACOS_SERVER_ADDR:127.0.0.1:8848}
-management.endpoints.web.exposure.include: health,info
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+push:
+  task-scan-delay-ms: ${PUSH_TASK_SCAN_DELAY_MS:30000}
+  getui:
+    enabled: ${PUSH_GETUI_ENABLED:false}
+    base-url: ${PUSH_GETUI_BASE_URL:https://restapi.getui.com/v2}
+    app-id: ${PUSH_GETUI_APP_ID:}
+    app-key: ${PUSH_GETUI_APP_KEY:}
+    master-secret: ${PUSH_GETUI_MASTER_SECRET:}
+    ttl-ms: ${PUSH_GETUI_TTL_MS:86400000}
+    harmony-category: ${PUSH_GETUI_HARMONY_CATEGORY:EXPRESS}
+  dispatcher:
+    delay-ms: ${PUSH_DISPATCHER_DELAY_MS:1000}

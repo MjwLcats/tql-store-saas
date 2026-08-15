@@ -52,7 +52,52 @@
           <div v-for="message in messages" :key="message.key" class="message-row" :class="message.role.toLowerCase()">
             <div class="message-bubble">
               <span class="message-role">{{ message.role === 'USER' ? '我' : '同庆楼 Agent' }}</span>
-              <p>{{ message.content }}</p>
+              <p v-if="message.role === 'USER'" class="user-message-content">{{ message.content }}</p>
+              <div v-else class="agent-answer">
+                <template v-for="(block, blockIndex) in parseAnswer(message.content)" :key="`${message.key}-${blockIndex}`">
+                  <h4 v-if="block.type === 'heading'" class="answer-heading">
+                    <template v-for="(segment, segmentIndex) in block.segments" :key="segmentIndex">
+                      <strong v-if="segment.strong">{{ segment.text }}</strong>
+                      <span v-else>{{ segment.text }}</span>
+                    </template>
+                  </h4>
+                  <div v-else-if="block.type === 'ordered-item'" class="answer-list-item ordered">
+                    <span class="answer-marker">{{ block.marker }}</span>
+                    <p>
+                      <template v-for="(segment, segmentIndex) in block.segments" :key="segmentIndex">
+                        <strong v-if="segment.strong">{{ segment.text }}</strong>
+                        <span v-else>{{ segment.text }}</span>
+                      </template>
+                    </p>
+                  </div>
+                  <div v-else-if="block.type === 'bullet-item'" class="answer-list-item bullet">
+                    <span class="answer-marker" aria-hidden="true"></span>
+                    <p>
+                      <template v-for="(segment, segmentIndex) in block.segments" :key="segmentIndex">
+                        <strong v-if="segment.strong">{{ segment.text }}</strong>
+                        <span v-else>{{ segment.text }}</span>
+                      </template>
+                    </p>
+                  </div>
+                  <p v-else class="answer-paragraph">
+                    <template v-for="(segment, segmentIndex) in block.segments" :key="segmentIndex">
+                      <strong v-if="segment.strong">{{ segment.text }}</strong>
+                      <span v-else>{{ segment.text }}</span>
+                    </template>
+                  </p>
+                </template>
+              </div>
+              <div v-if="message.role === 'ASSISTANT' && message.suggestedReplies?.length" class="answer-replies">
+                <button
+                  v-for="reply in message.suggestedReplies"
+                  :key="reply"
+                  type="button"
+                  :disabled="sending"
+                  @click="submitSuggestion(reply)"
+                >
+                  {{ reply }}
+                </button>
+              </div>
             </div>
           </div>
           <div v-if="sending" class="message-row assistant">
@@ -98,6 +143,18 @@ interface LocalMessage {
   key: string;
   role: 'USER' | 'ASSISTANT';
   content: string;
+  suggestedReplies?: string[];
+}
+
+interface AnswerSegment {
+  text: string;
+  strong: boolean;
+}
+
+interface AnswerBlock {
+  type: 'heading' | 'paragraph' | 'ordered-item' | 'bullet-item';
+  marker?: string;
+  segments: AnswerSegment[];
 }
 
 const config = inject(APP_CONFIG_KEY)!;
@@ -115,6 +172,42 @@ const messages = ref<LocalMessage[]>([]);
 const messageListRef = ref<HTMLElement>();
 const composerRef = ref<{ focus?: () => void }>();
 const suggestions = ['如何降低门店食材损耗？', '盘点差异通常应该怎么排查？', '帮我设计本周短视频运营计划'];
+
+function parseInlineMarkdown(value: string): AnswerSegment[] {
+  const segments: AnswerSegment[] = [];
+  const pattern = /\*\*(.+?)\*\*/g;
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = pattern.exec(value)) !== null) {
+    if (match.index > cursor) segments.push({ text: value.slice(cursor, match.index), strong: false });
+    segments.push({ text: match[1], strong: true });
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < value.length) segments.push({ text: value.slice(cursor), strong: false });
+  return segments.length > 0 ? segments : [{ text: value, strong: false }];
+}
+
+function parseAnswer(content: string): AnswerBlock[] {
+  return content
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const heading = line.match(/^#{1,4}\s+(.+)$/) || line.match(/^\*\*(.+?)\*\*[:：]?$/);
+      if (heading) return { type: 'heading', segments: parseInlineMarkdown(heading[1]) } as AnswerBlock;
+
+      const orderedItem = line.match(/^(\d+)[.、]\s*(.+)$/);
+      if (orderedItem) {
+        return { type: 'ordered-item', marker: orderedItem[1], segments: parseInlineMarkdown(orderedItem[2]) } as AnswerBlock;
+      }
+
+      const bulletItem = line.match(/^[-*•]\s+(.+)$/);
+      if (bulletItem) return { type: 'bullet-item', segments: parseInlineMarkdown(bulletItem[1]) } as AnswerBlock;
+
+      return { type: 'paragraph', segments: parseInlineMarkdown(line) } as AnswerBlock;
+    });
+}
 
 function openAgent() {
   agentVisible.value = true;
@@ -145,7 +238,12 @@ async function send() {
   try {
     const result = await askMerchantAgent({ conversationId: conversationId.value, message: content });
     conversationId.value = result.conversationId;
-    messages.value.push({ key: `assistant-${Date.now()}`, role: 'ASSISTANT', content: result.answer });
+    messages.value.push({
+      key: `assistant-${Date.now()}`,
+      role: 'ASSISTANT',
+      content: result.answer,
+      suggestedReplies: result.suggestedReplies
+    });
   } catch (error) {
     question.value = content;
     Message.error(error instanceof Error ? error.message : 'Agent 暂时无法回答，请稍后重试');
@@ -196,7 +294,22 @@ async function send() {
 .message-bubble { max-width: 86%; padding: var(--tql-space-3) var(--tql-space-4); background: var(--tql-bg-subtle); border: 1px solid var(--tql-border); border-radius: var(--tql-radius-card); }
 .user .message-bubble { background: var(--tql-primary-subtle); border-color: var(--tql-primary-border); }
 .message-role { display: block; margin-bottom: var(--tql-space-1); color: var(--tql-text-tertiary); font-size: 12px; }
-.message-bubble p { margin: 0; color: var(--tql-text-primary); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.user-message-content { margin: 0; color: var(--tql-text-primary); line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.agent-answer { color: var(--tql-text-primary); line-height: 1.7; word-break: break-word; }
+.answer-heading { margin: var(--tql-space-5) 0 var(--tql-space-2); padding-bottom: var(--tql-space-2); color: var(--tql-primary); border-bottom: 1px solid var(--tql-border-light); font-size: 14px; font-weight: 600; }
+.agent-answer > .answer-heading:first-child { margin-top: 0; }
+.answer-paragraph { margin: 0 0 var(--tql-space-3); }
+.answer-paragraph:last-child { margin-bottom: 0; }
+.agent-answer strong { color: var(--tql-text-primary); font-weight: 600; }
+.answer-list-item { display: grid; align-items: start; margin: 0 0 var(--tql-space-3); grid-template-columns: 24px minmax(0, 1fr); gap: var(--tql-space-2); }
+.answer-list-item p { margin: 0; }
+.answer-list-item.ordered .answer-marker { display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; color: var(--tql-primary); background: var(--tql-primary-subtle); border: 1px solid var(--tql-primary-border); border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 1; }
+.answer-list-item.bullet { margin-bottom: var(--tql-space-2); grid-template-columns: 8px minmax(0, 1fr); gap: var(--tql-space-2); }
+.answer-list-item.bullet .answer-marker { width: 4px; height: 4px; margin-top: 10px; background: var(--tql-primary); border-radius: 50%; }
+.answer-replies { display: flex; flex-wrap: wrap; gap: var(--tql-space-2); margin-top: var(--tql-space-4); padding-top: var(--tql-space-3); border-top: 1px solid var(--tql-border-light); }
+.answer-replies button { min-height: 32px; padding: var(--tql-space-1) var(--tql-space-3); color: var(--tql-primary); background: var(--tql-bg-card); border: 1px solid var(--tql-primary-border); border-radius: var(--tql-radius-control); cursor: pointer; }
+.answer-replies button:hover { background: var(--tql-primary-subtle); border-color: var(--tql-primary-border-strong); }
+.answer-replies button:disabled { color: var(--tql-text-tertiary); cursor: not-allowed; opacity: 0.6; }
 .loading-message { display: flex; align-items: center; gap: var(--tql-space-2); color: var(--tql-text-secondary); }
 .composer { padding-top: var(--tql-space-3); border-top: 1px solid var(--tql-border); }
 .composer label { display: block; margin-bottom: var(--tql-space-2); color: var(--tql-text-secondary); font-size: 13px; font-weight: 500; }

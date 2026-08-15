@@ -3,16 +3,25 @@ package com.tql.store.operation.content.controller;
 import com.tql.store.common.api.ApiResponse;
 import com.tql.store.operation.content.model.EmployeePlatformAuthorizationView;
 import com.tql.store.operation.content.model.OAuthStartView;
+import com.tql.store.operation.content.model.DouyinSdkDiagnosticView;
 import com.tql.store.operation.content.service.DouyinOAuthService;
+import com.tql.store.operation.content.service.DouyinOpenApiSdkService;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 public class EmployeePlatformAuthorizationController {
     private final DouyinOAuthService service;
+    private final DouyinOpenApiSdkService sdkService;
 
-    public EmployeePlatformAuthorizationController(DouyinOAuthService service) {
+    public EmployeePlatformAuthorizationController(DouyinOAuthService service, DouyinOpenApiSdkService sdkService) {
         this.service = service;
+        this.sdkService = sdkService;
+    }
+
+    @GetMapping("/api/operation/employee/platform-authorizations/douyin/sdk-diagnostic")
+    public ApiResponse<DouyinSdkDiagnosticView> sdkDiagnostic() {
+        return ApiResponse.success(sdkService.diagnose());
     }
 
     @GetMapping("/api/operation/employee/platform-authorizations/douyin")

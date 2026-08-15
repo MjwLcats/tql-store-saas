@@ -1,4 +1,3 @@
-import { UTSHarmony } from '@dcloudio/uni-app-runtime';
 import { systemShare } from '@kit.ShareKit';
 import { uniformTypeDescriptor as utd } from '@kit.ArkData';
 import { common } from '@kit.AbilityKit';
@@ -8,6 +7,7 @@ import { Context } from '@kit.AbilityKit';
 import { UIContext } from '@kit.ArkUI';
 
 export function share(
+  uiContext: UIContext,
   type: string,
   title: string,
   summary: string,
@@ -18,12 +18,6 @@ export function share(
   success: () => void,
   fail: (err: string) => void
 ) {
-  const uiContext: UIContext | undefined = UTSHarmony.getCurrentWindow()?.getUIContext();
-  if (uiContext == undefined) {
-    fail('无法获取 UIContext')
-    return
-  }
-
   let shareData: systemShare.SharedData | null = null
 
   if (type == 'image') {
@@ -31,12 +25,12 @@ export function share(
       fail('imageUrl 不能为空')
       return
     }
-    let path: string = UTSHarmony.getResourcePath(imageUrl) ?? ''
+    let path: string = imageUrl
     let ext: string = path.split('.').pop()?.toLowerCase() ?? ''
     let utdTypeId = utd.getUniformDataTypeByFilenameExtension('.' + ext, utd.UniformDataType.IMAGE)
     shareData = new systemShare.SharedData({
       utd: utdTypeId,
-      uri: fileUri.getUriFromPath(path),
+      uri: path.indexOf('://') >= 0 ? path : fileUri.getUriFromPath(path),
       title: title,
       description: summary,
     })
@@ -45,12 +39,12 @@ export function share(
       fail('videoUrl 不能为空')
       return
     }
-    let path: string = UTSHarmony.getResourcePath(videoUrl) ?? ''
+    let path: string = videoUrl
     let ext: string = path.split('.').pop()?.toLowerCase() ?? ''
     let utdTypeId = ext != '' ? utd.getUniformDataTypeByFilenameExtension('.' + ext, utd.UniformDataType.VIDEO) : utd.UniformDataType.VIDEO
     shareData = new systemShare.SharedData({
       utd: utdTypeId,
-      uri: fileUri.getUriFromPath(path),
+      uri: path.indexOf('://') >= 0 ? path : fileUri.getUriFromPath(path),
       title: title,
       description: summary,
     })
@@ -59,12 +53,12 @@ export function share(
       fail('filePath 不能为空')
       return
     }
-    let path: string = UTSHarmony.getResourcePath(filePath) ?? ''
+    let path: string = filePath
     let ext: string = path.split('.').pop()?.toLowerCase() ?? ''
     let utdTypeId = utd.getUniformDataTypeByFilenameExtension('.' + ext, utd.UniformDataType.FILE)
     shareData = new systemShare.SharedData({
       utd: utdTypeId,
-      uri: fileUri.getUriFromPath(path),
+      uri: path.indexOf('://') >= 0 ? path : fileUri.getUriFromPath(path),
       title: title,
       description: summary,
     })

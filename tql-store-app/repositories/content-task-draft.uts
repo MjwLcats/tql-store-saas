@@ -22,7 +22,7 @@ function emptyDraft():ContentTaskDraft{return{
 }}
 
 export function loadContentTaskDraft(id:string):ContentTaskDraft{
-  const raw=uni.getStorageSync<any>(key(id))
+  const raw=uni.getStorageSync(key(id))
   if(raw==null||typeof raw!='object')return emptyDraft()
   const draft=raw as ContentTaskDraft
   if(draft.videos==null)draft.videos=[]as LocalVideo[]

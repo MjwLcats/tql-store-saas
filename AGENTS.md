@@ -24,7 +24,7 @@ This file governs the whole repository. A closer `AGENTS.md` may add stricter ru
 
 - `tql-store-admin/`: Java 17, Spring Boot/Cloud Maven multi-module backend.
 - `tql-store-web/`: Vue 3 + TypeScript + pnpm workspace for platform and merchant PC applications. Its own `AGENTS.md` is mandatory for UI work.
-- `tql-store-uniappx/`: current uni-app x mobile client. `unpackage/` is generated and must not be edited or committed.
+- `tql-store-app/`: current uni-app x mobile client (uvue/uts). `unpackage/` is generated and must not be edited or committed.
 - `docs/`: durable cross-project documentation. Temporary delivery plans live in `docs/plans/`.
 - Runtime uploads, logs, build products, IDE state, dependency caches, screenshots, secrets, and customer data do not belong in Git.
 

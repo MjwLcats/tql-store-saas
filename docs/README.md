@@ -2,15 +2,27 @@
 
 文档只保留一个入口。本页回答“去哪找、写到哪”，`PROJECT_GUIDE.md` 回答“系统现在是什么”。
 
+## 中文书写规则
+
+- 所有标题、正文、表格说明、注释、提示语和验收结论必须使用中文，不得用英文句子代替中文说明。
+- 技术产品名称、代码符号、类名、字段名、请求头、文件路径、命令、版本号和协议标准必须保持工程原文，并用反引号标识；首次出现时应补充中文含义。
+- 能准确翻译的通用词一律使用中文，例如“设计令牌、加载状态、悬停状态、适配器、模拟对象、拉取请求、服务端、移动端”。
+- 新增或修改文档时必须检查中文完整性；工具生成的英文段落必须翻译后才能提交。
+
 ## 当前有效文档
 
 | 文档 | 作用 | 维护时机 |
 | --- | --- | --- |
 | [PROJECT_GUIDE.md](PROJECT_GUIDE.md) | 项目架构、模块边界、开发方式和强制约束 | 架构、模块、启动方式或核心规则变化时 |
+| [后端开发规范](development/backend-development-standard.md) | Java 后端分层、API、SaaS、安全、数据库、日志与测试约束 | 后端技术基线或工程规则变化时 |
 | [BOM与盘点迁移基线.md](BOM与盘点迁移基线.md) | BOM 与盘点兼容迁移基线 | 成本域表结构或兼容策略变化时 |
 | [商家 Agent 数据库迁移与回滚](development/merchant-agent-migration.md) | Agent 会话治理表、迁移验证和回滚要求 | Agent 数据模型或保留策略变化时 |
+| [哗啦啦销售账单同步](../tql-store-admin/docs/development/hualala-sales-sync.md) | 销售账单接口、表模型、同步与回滚 | 哗啦啦销售数据接入或变更时 |
+| [operations/mobile-push.md](operations/mobile-push.md) | iOS、Android、HarmonyOS NEXT 离线任务推送配置与验收 | 推送渠道、证书、载荷或验收标准变化时 |
 | [plans/](plans/) | 有日期的方案与实施计划 | 方案评审和交付过程中 |
-| [前端 UI 规范](../tql-store-web/docs/ui/README.md) | PC 页面模板、组件、交互与审查规范 | 设计系统变化时 |
+| [电脑端前端界面规范](../tql-store-web/docs/ui/README.md) | 电脑端页面模板、组件、交互与审查规范 | 设计系统变化时 |
+| [移动端开发规范](../tql-store-app/docs/development-standard.md) | uni-app x、UVUE/UTS、跨端适配、请求与平台验证约束 | 移动技术基线或跨端规则变化时 |
+| [移动端界面与用户体验规范](../tql-store-app/docs/ui/README.md) | 移动视觉、组件、交互与专业质量审查 | 移动设计系统变化时 |
 
 ## 标准目录
 

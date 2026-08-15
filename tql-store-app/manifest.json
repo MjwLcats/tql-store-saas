@@ -1,42 +1,101 @@
 {
-  "name": "同庆楼门店运营平台",
-  "appid": "__UNI__9809D99",
-  "description": "同庆楼门店员工移动运营应用",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "locale": "zh-Hans",
-  "fallbackLocale": "zh-Hans",
-  "vueVersion": "3",
-  "uni-app-x": { "styleIsolationVersion": "2" },
-  "uniStatistics": { "enable": false },
-  "app": { "distribute": { "icons": { "android": { "hdpi": "", "xhdpi": "", "xxhdpi": "", "xxxhdpi": "" } } } },
-  "app-android": {
-    "minSdkVersion": 21,
-    "distribute": {
-      "modules": { "Camera": {}, "VideoPlayer": {} },
-      "permissions": [
-        "<uses-permission android:name=\"android.permission.INTERNET\"/>",
-        "<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
-        "<uses-permission android:name=\"android.permission.CAMERA\"/>",
-        "<uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\"/>",
-        "<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\"/>"
-      ],
-      "icons": { "hdpi": "", "xhdpi": "", "xxhdpi": "", "xxxhdpi": "" },
-      "splashScreens": { "default": {} }
-    }
-  },
-  "app-ios": {
-    "distribute": {
-      "modules": { "Camera": {}, "VideoPlayer": {} },
-      "privacyDescription": {
-        "NSCameraUsageDescription": "用于拍摄门店短视频任务素材",
-        "NSPhotoLibraryUsageDescription": "用于选择门店短视频任务素材",
-        "NSPhotoLibraryAddUsageDescription": "用于将成片保存到相册",
-        "NSLocalNetworkUsageDescription": "用于连接同一局域网内的门店运营测试服务"
-      },
-      "icons": {}, "splashScreens": {}
-    }
-  },
-  "app-harmony": { "minAPIVersion": 14 },
-  "web": { "router": { "mode": "hash" } }
+	"name": "庆创空间",
+	"appid": "__UNI__9809D99",
+	"description": "庆创空间",
+	"versionName": "1.0.0",
+	"versionCode": "100",
+	"locale": "zh-Hans",
+	"fallbackLocale": "zh-Hans",
+	"vueVersion": "3",
+	"uni-app-x": {
+		"styleIsolationVersion": "2"
+	},
+	"uniStatistics": {
+		"enable": false
+	},
+	"app": {
+		"distribute": {
+			"icons": {
+				"android": {
+					"hdpi": "",
+					"xhdpi": "",
+					"xxhdpi": "",
+					"xxxhdpi": ""
+				}
+			}
+		}
+	},
+	"app-android": {
+		"minSdkVersion": 21,
+		"distribute": {
+			"modules": {
+				"Camera": {},
+				"VideoPlayer": {},
+				"uni-media": {},
+				"uni-push": {
+					"hms": {},
+					"oppo": {},
+					"vivo": {},
+					"xiaomi": {},
+					"meizu": {},
+					"honor": {},
+					"fcm": {}
+				}
+			},
+			"permissions": [
+				"<uses-permission android:name=\"android.permission.INTERNET\"/>",
+				"<uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\"/>",
+				"<uses-permission android:name=\"android.permission.CAMERA\"/>",
+				"<uses-permission android:name=\"android.permission.READ_MEDIA_VIDEO\"/>",
+				"<uses-permission android:name=\"android.permission.READ_EXTERNAL_STORAGE\" android:maxSdkVersion=\"32\"/>"
+			],
+			"icons": {
+				"hdpi": "",
+				"xhdpi": "",
+				"xxhdpi": "",
+				"xxxhdpi": ""
+			},
+			"splashScreens": {
+				"default": {}
+			}
+		}
+	},
+	"app-ios": {
+		"distribute": {
+			"modules": {
+				"Camera": {},
+				"VideoPlayer": {},
+				"uni-media": {},
+				"uni-push": {},
+				"uni-share": {}
+			},
+			"privacyDescription": {
+				"NSCameraUsageDescription": "用于拍摄门店短视频任务素材",
+				"NSPhotoLibraryUsageDescription": "用于选择门店短视频任务素材",
+				"NSPhotoLibraryAddUsageDescription": "用于将成片保存到相册",
+				"NSLocalNetworkUsageDescription": "用于连接同一局域网内的门店运营测试服务"
+			},
+			"icons": {
+				"appstore": "C:/Users/NB/Desktop/未标题-1.png"
+			},
+			"splashScreens": {}
+		}
+	},
+	"app-harmony": {
+		"minAPIVersion": 14,
+		"distribute": {
+			"bundleName": "app.lingjuli.space",
+			"modules": {
+				"uni-push": {}
+			},
+			"deviceTypes": [
+				"phone"
+			]
+		}
+	},
+	"web": {
+		"router": {
+			"mode": "hash"
+		}
+	}
 }

@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
 
 @Service
 public class SyncTaskService {
@@ -104,7 +105,10 @@ public class SyncTaskService {
 
     public Long create(SyncTaskCreateRequest request, Long tenantId, Long userId) {
         NormalizedRequest normalized = normalize(request);
-        return createTask(normalized, tenantId, userId, "MANUAL", null);
+        List<Long> storeIds = request.storeIds() == null ? List.of() : request.storeIds().stream()
+                .filter(java.util.Objects::nonNull).distinct().toList();
+        validateStoreIds(storeIds, tenantId, normalized);
+        return createTask(normalized, tenantId, userId, "MANUAL", null, storeIds);
     }
 
     public Long retry(Long originalTaskId, Long tenantId, Long userId) {
@@ -123,7 +127,7 @@ public class SyncTaskService {
         if (tasks.isEmpty()) {
             throw new IllegalArgumentException("仅失败的同步任务可以重试");
         }
-        return createTask(tasks.get(0), tenantId, userId, "RETRY", originalTaskId);
+        return createTask(tasks.get(0), tenantId, userId, "RETRY", originalTaskId, taskStoreIds(originalTaskId, tenantId));
     }
 
     public List<SyncLogView> logs(Long taskId, Long tenantId) {
@@ -168,7 +172,8 @@ public class SyncTaskService {
     }
 
     private Long createTask(
-            NormalizedRequest request, Long tenantId, Long userId, String triggerType, Long retryOf) {
+            NormalizedRequest request, Long tenantId, Long userId, String triggerType, Long retryOf,
+            List<Long> storeIds) {
         String lockKey = tenantId + ":" + request.provider() + ":" + request.dataType();
         MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("tenantId", tenantId)
@@ -199,6 +204,13 @@ public class SyncTaskService {
             throw new IllegalStateException("同步任务创建失败");
         }
         Long taskId = key.longValue();
+        for (Long storeId : storeIds) {
+            jdbcTemplate.update("""
+                    INSERT INTO integration_sync_task_store (tenant_id,task_id,system_store_id)
+                    VALUES (:tenantId,:taskId,:storeId)
+                    """, new MapSqlParameterSource("tenantId", tenantId)
+                    .addValue("taskId", taskId).addValue("storeId", storeId));
+        }
         addLog(tenantId, taskId, "INFO", "QUEUED",
                 "同步任务已进入执行队列", retryOf == null ? null : "retryOf=" + retryOf);
         taskExecutor.execute(taskId, tenantId);
@@ -235,6 +247,28 @@ public class SyncTaskService {
             rangeEnd = null;
         }
         return new NormalizedRequest(provider, dataType, syncMode, rangeStart, rangeEnd);
+    }
+
+    private void validateStoreIds(List<Long> storeIds, Long tenantId, NormalizedRequest request) {
+        if (storeIds.isEmpty()) return;
+        if (!"HUALALA".equals(request.provider()) || !"BILL".equals(request.dataType())) {
+            throw new IllegalArgumentException("门店范围仅适用于哗啦啦账单同步");
+        }
+        Long count = jdbcTemplate.queryForObject("""
+                SELECT COUNT(*) FROM sys_store
+                WHERE tenant_id=:tenantId AND status=1 AND source_type='HUALALA' AND id IN (:storeIds)
+                """, new MapSqlParameterSource("tenantId", tenantId).addValue("storeIds", storeIds), Long.class);
+        if (count == null || count != storeIds.size()) {
+            throw new IllegalArgumentException("同步门店不存在、未启用或未绑定哗啦啦");
+        }
+    }
+
+    private List<Long> taskStoreIds(Long taskId, Long tenantId) {
+        return jdbcTemplate.query("""
+                SELECT system_store_id FROM integration_sync_task_store
+                WHERE tenant_id=:tenantId AND task_id=:taskId ORDER BY system_store_id
+                """, new MapSqlParameterSource("tenantId", tenantId).addValue("taskId", taskId),
+                (rs, rowNum) -> rs.getLong("system_store_id"));
     }
 
     private void appendFilter(

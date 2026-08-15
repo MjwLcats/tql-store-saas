@@ -1,7 +1,7 @@
 # TQL Store SaaS 项目总览与开发指南
 
 > 状态：当前有效  
-> 最后核对：2026-08-08  
+> 最后核对：2026-08-13  
 > 事实来源：当前仓库结构、Maven/PNPM 配置、服务配置和已有设计文档。
 
 ## 1. 产品定位
@@ -28,10 +28,10 @@ tql-store-saas/
 ├─ docs/                     # 长期文档与实施计划
 ├─ tql-store-admin/          # Java 多模块后端
 ├─ tql-store-web/            # PC 双应用 pnpm workspace
-└─ tql-store-uniappx/        # 当前移动端工程
+└─ tql-store-app/            # 当前移动端工程（uni-app x）
 ```
 
-旧的 `tql-store-app` 与 `tql-store-app-x` 正在被 `tql-store-uniappx` 替换。完成迁移前，不应恢复旧目录，也不能把新目录当作可删除产物。
+移动端固定使用 `tql-store-app`（uni-app x，uvue/uts）。该目录是当前唯一移动端工程，目录名保持稳定，不应改名或与历史目录 `tql-store-uniappx`、`tql-store-app-x` 混用；`unpackage/` 是构建产物，不得编辑或提交。
 
 ## 3. 应用与模块边界
 
@@ -40,7 +40,7 @@ tql-store-saas/
 - `tql-store-web/apps/platform`：平台运营人员使用，允许跨商户能力，但必须显式授权并审计。
 - `tql-store-web/apps/merchant`：商家总部、部门和门店角色使用，所有数据限定当前租户及数据范围。
 - `tql-store-web/packages/*`：共享 API、认证、配置、类型和 UI；共享包不承载某个应用专属页面编排。
-- `tql-store-uniappx`：门店和员工移动执行端，聚焦任务、采集、盘点、处理和提醒，不复制 PC 管理后台。
+- `tql-store-app`：门店和员工移动执行端，聚焦任务、采集、盘点、处理和提醒，不复制 PC 管理后台。
 
 ### 3.2 后端模块
 
@@ -62,7 +62,7 @@ tql-store-saas/
 
 AI 短视频不是放在 `training`。业务流程、计划、任务、素材和表现数据属于 `tql-store-operation` 的内容域；通用 AI 生成能力可以由 `tql-store-ai` 提供；抖音/企微等外部连接按性质放在 operation 或 integration，但必须保持接口边界。
 
-`tql-store-ai` 当前提供商家工作台“同庆楼 Agent”的第一阶段只读问答能力，使用本地 Ollama 模型。Agent 只保存自身的租户会话、消息和运行审计，不直接读取其他业务模块数据库，也不执行业务写操作。后续经营数据查询应由 system、operation、cost 和 integration 提供受权限与数据范围保护的工具 API。
+`tql-store-ai` 当前提供商家工作台“同庆楼 Agent”的第一阶段只读问答能力，使用本地 Ollama 模型。Agent 只保存自身的租户会话、消息和运行审计，不直接读取其他业务模块数据库，也不执行业务写操作。数据型问题先通过 `tql-store-system` 的受控上下文接口解析当前用户可访问门店；多门店且范围不明确时必须追问“全部门店或具体门店”，范围确认后才允许调用相应业务工具。operation、cost 和 integration 应分别提供受权限与数据范围保护的事实查询 API；没有事实结果时不得让模型推测经营数字。
 
 ## 4. SaaS 强制模型
 
@@ -79,6 +79,8 @@ AI 短视频不是放在 `training`。业务流程、计划、任务、素材和
 首页应由“角色 + 职责 + 数据权限 + 可用模块 + 近期行为”共同决定，而不是为每个部门复制一套首页。统一工作台由以下槽位组成：AI 发现、核心指标、异常预警、待决策/待办、趋势洞察和快捷入口。培训负责人偏重训战，市场负责人偏重内容，店长偏重营业与菜品，厨房偏重盘点，采购偏重采购与供应；相同组件按权限和优先级编排。
 
 ## 5. 本地开发
+
+三端长期规范入口：后端遵循 `docs/development/backend-development-standard.md`；电脑端后管遵循 `tql-store-web/docs/ui/`；移动工程遵循 `tql-store-app/docs/development-standard.md` 与 `tql-store-app/docs/ui/`。界面与用户体验专业审查工具作为电脑端与移动端的合理性、交互、响应式和可访问性验收门禁，不替代字节系组件或移动端项目设计令牌。
 
 ### 5.1 依赖
 
@@ -116,18 +118,25 @@ pnpm verify
 
 ### 5.4 移动端
 
-使用 HBuilderX 打开 `tql-store-uniappx`，按目标平台运行。`unpackage/` 是构建输出；业务源码位于 `pages/`、`components/`、`api/`、`stores/`、`types/` 和 `config/`。
+使用 HBuilderX 打开 `tql-store-app`，按目标平台运行。`unpackage/` 是构建输出；业务源码位于 `pages/`、`components/`、`services/`、`repositories/`、`models/`、`utils/`、`config/` 和 `platform/`。
 
 使用 `navigationStyle: "custom"` 的 uni-app x 页面必须把状态栏和底部 Home Indicator 作为独立安全区结构处理。当前项目使用 HBuilderX 5.15；该版本原生端的安全区 CSS 变量存在失效风险，因此页面应在 `onReady` 后通过 `uni.getWindowInfo()` 读取 `statusBarHeight` 与 `safeAreaInsets.bottom`，把像素值传给独立占位层，并在深色/浅色页面切换时通过 `uni.setNavigationBarColor` 同步系统状态栏前景色。Web 本地联调使用 Vite `/api` 同源代理，App 仍直连当前局域网网关。包含 UTS 原生插件的 iOS 真机验证需要制作对应的云端自定义运行基座。
+
+App 端解析接口数组时，不要把响应中的动态 `data` 直接强转为业务类型数组；先按 `UTSJSONObject[]` 接收，再逐项转换为业务 type。iOS 的 `Info.plist`、原生权限和 UTS 插件发生变化后，热更新业务代码不能替代基座更新，必须重新制作并安装自定义运行基座后再验收。
+
+移动端离线任务通知由 `tql-store-message` 统一负责，App 只登记当前用户的 uni-push CID 并处理白名单深链。DCloud/个推、APNs、Harmony 和安卓厂商通道的配置、数据库迁移及验收步骤见 `docs/operations/mobile-push.md`；不得用本地通知或 App 存活时的在线透传代替进程死亡场景验收。
+
+原生端的长详情页不要依赖页面根节点自动滚动。应使用占满可视区的纵向 `scroll-view` 承载正文，把固定操作栏和 `app-tab-bar` 放在滚动容器外，并给正文预留与“操作栏 + TabBar + Home Indicator”一致的底部空间。横向步骤条等嵌套 `scroll-view` 不得通过位移侵入下方卡片；改动后至少验证首屏、滚动到底和固定按钮上沿三处边界。
 
 ## 6. 数据库与 API 约束
 
 - 已执行迁移不可改名、改内容或复用版本号。
-- 当前未提交迁移中已经出现重复版本 `V027` 和 `V041`；合入前必须重新编号并核对实际执行历史。
+- 重复版本迁移已在 2026-08-13 重编号：`V027__kingdee_outbound_sync`、`V041__content_account_platform_homepage`、`V046__merchant_agent_conversation` 保留原号；`V027__content_employee_task_creation_mode` → `V048`，`V041__douyin_employee_oauth` → `V049`，`V046__mobile_push_notification` → `V050`。后续新增迁移必须使用未占用且递增的 `V###`。
 - 所有表、字段必须有完整中文注释；租户业务表需要租户字段和相应索引。
 - API 统一经网关，对新增接口补齐认证、权限、租户范围、参数校验和异常处理。
 - 第三方字段映射和重试/幂等逻辑集中在 integration 边界，不散落到页面或控制器。
 - 商家 Agent 接口统一位于 `/api/ai/merchant-agent/**`，只接受网关注入的商家身份。会话必须同时按 `tenant_id` 和 `user_id` 校验归属；模型未配置或不可用时保留失败审计，但不能伪造经营数据。
+- Agent 门店上下文由 `/api/system/agent-context/stores` 提供，按用户数据范围返回最小化的门店 ID/名称列表。AI 服务不得跨模块直查用户、组织或业务事实表。
 
 ## 7. 项目清理清单
 
@@ -137,7 +146,7 @@ pnpm verify
 | --- | --- | --- |
 | `tql-store-admin/**/target/` | Maven 构建产物 | 下次构建重新生成，约数百 MB |
 | `tql-store-web/node_modules/` | pnpm 依赖缓存 | 需重新 `pnpm install`，约 140 MB 的主要部分 |
-| `tql-store-uniappx/unpackage/` | HBuilderX 构建产物 | 下次运行重新生成 |
+| `tql-store-app/unpackage/` | HBuilderX 构建产物 | 下次运行重新生成 |
 | 根目录及各模块 `logs/`、`*.log` | 本地运行日志 | 删除后无法再查旧日志 |
 | `.idea/`、`*.iml`、本地 `.codex-work/`、`outputs/` | IDE/工具本地状态 | 不影响源码，可按是否需要复盘决定 |
 | 根目录空文件 `git` | 0 字节误建文件且已被 Git 跟踪 | 无运行影响，建议在独立提交中删除 |
@@ -148,9 +157,9 @@ pnpm verify
 | 路径 | 当前情况 | 建议 |
 | --- | --- | --- |
 | `tql-store-admin/data/content-assets/` | 约 4.0GB，本地上传视频/素材 | 已加入忽略；先确认是否唯一原件，迁到对象存储或仓库外数据目录后再删 |
-| `design-qa.md` 与 QA 截图 | 本地走查记录 | 需要复盘则移入外部交付目录，否则删除 |
-| `docs/plans/2026-07-*` | 多数针对旧移动端或已完成设计 | 先确认是否仍需追溯，再移入 `docs/archive/plans/` |
-| `docs/框架搭建开发文档.md` | 早期目标与当前事实混合 | 已由本文件承接有效内容；建议归档，不继续维护 |
+| 移动端 `design-qa.md` | 本地走查记录 | 已于 2026-08-13 移入 `docs/archive/` |
+| `docs/plans/2026-07-*` | 多数针对旧移动端或已完成设计 | 已于 2026-08-13 归档至 `docs/archive/plans/` |
+| `docs/框架搭建开发文档.md` | 早期目标与当前事实混合 | 已于 2026-08-13 归档至 `docs/archive/`，有效内容由本文件承接 |
 
 ### 必须保留
 
@@ -160,11 +169,12 @@ pnpm verify
 
 ## 8. 当前需要优先处理的工程风险
 
-1. 先解决重复数据库迁移版本 `V027`、`V041`，否则不同环境可能执行不同脚本。
+1. ~~重复数据库迁移版本 `V027`、`V041`、`V046`~~：已于 2026-08-13 重编号为 `V048`/`V049`/`V050` 并核对依赖顺序，后续按唯一版本号执行。
 2. 将 4GB 本地素材从源码目录迁到可配置的数据根目录或对象存储，仓库只保存元数据和示例。
-3. 完成移动端目录替换后，同步 CI、CODEOWNERS 和文档中的旧 `tql-store-app` 路径。
+3. ~~移动端目录名统一~~：移动端固定为 `tql-store-app`，CI、CODEOWNERS、README、AGENTS、CONTRIBUTING 已同步（2026-08-13）。
 4. 识别 `training`、`forecast`、`ai`、`file`、`message`、`scheduler` 的实际运行需求；没有独立部署理由的模块可以保留代码边界但暂不部署，避免“空服务微服务化”。
 5. 逐步把已落地的实施计划回写到产品/架构文档，避免 `docs/plans` 成为唯一事实来源。
+6. 各服务 `application.yml` 的 MySQL/Redis 默认值指向共享开发库 `117.72.61.52` 且含默认密码；本地开发应通过 `MYSQL_*`/`REDIS_PASSWORD` 环境变量覆盖，不建议把共享库默认值提交为最终配置。
 
 ## 9. 文档维护规则
 

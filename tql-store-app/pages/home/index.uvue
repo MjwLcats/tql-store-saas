@@ -3,7 +3,7 @@
     <scroll-view v-if="activeTab==0" class="screen" scroll-y>
       <view class="hero"><view class="status-bar-spacer" :style="'height:'+statusBarHeight+'px'"></view><view class="hero-content"><text class="greeting">你好，{{displayName}}</text><text class="date">{{today}}</text><button class="store" @click="toast(storeName)">当前门店：{{storeName}} ›</button></view></view>
       <view class="summary"><view class="head"><text class="heading">今日任务</text><button class="link" @click="openTasks('TODO')">查看全部 ›</button></view><view class="stats"><view class="stat"><text class="number">{{total}}</text><text class="caption">全部</text></view><view class="stat"><text class="number orange">{{todoCount}}</text><text class="caption">待完成</text></view><view class="stat"><text class="number blue">{{processingCount}}</text><text class="caption">进行中</text></view></view></view>
-      <view class="tasks"><view class="head task-head"><text class="heading">任务列表</text><button class="link" @click="load(true)">刷新</button></view><view v-if="loading" class="empty"><text>正在加载任务…</text></view><view v-else-if="loadError.length>0" class="load-error"><text class="load-error-title">任务加载失败</text><text class="load-error-copy">{{loadError}}</text><button class="retry-button" @click="load(true)">重新加载</button></view><view v-else-if="homeTasks.length==0" class="empty"><text>暂无待处理任务</text></view><button v-for="task in homeTasks" :key="String(task.id)" class="task" @click="openTask(String(task.id))"><view class="task-copy"><view class="row"><text class="task-title">{{task.planName ?? '未命名任务'}}</text><text class="type">{{creationLabel(task)}}</text></view><text class="meta">{{task.activityName ?? 'AI短视频'}} · {{deadlineLabel(task.deadline)}}</text></view><view class="side"><text class="status" :class="'status--'+taskTone(task)">{{taskStatusLabel(task)}}</text><text class="chevron">›</text></view></button></view>
+      <view class="tasks"><view class="head task-head"><text class="heading">任务列表</text><button class="link" @click="load(true)">刷新</button></view><view v-if="loading" class="empty"><text>正在加载任务…</text></view><view v-else-if="loadError.length>0" class="load-error"><text class="load-error-title">任务加载失败</text><text class="load-error-copy">{{loadError}}</text><button class="retry-button" @click="load(true)">重新加载</button></view><view v-else-if="homeTasks.length==0" class="empty"><text>暂无待处理任务</text></view><button v-for="task in homeTasks" :key="task.id" class="task" @click="openTaskItem(task)"><view class="task-copy"><view class="row"><text class="task-title">{{task.planName ?? '未命名任务'}}</text><text class="type">{{displayCreationLabel(task)}}</text></view><text class="meta">{{task.activityName ?? 'AI短视频'}} · {{displayDeadline(task)}}</text></view><view class="side"><text class="status" :class="'status--'+displayTaskTone(task)">{{displayTaskStatus(task)}}</text><text class="chevron">›</text></view></button></view>
       <view class="screen-safe-area" :style="'height:'+safeBottom+'px'"></view>
     </scroll-view>
     <scroll-view v-else class="screen standard" :class="activeTab==2?'task-screen':''" scroll-y>
@@ -12,11 +12,11 @@
       <view v-else-if="activeTab==2" class="task-workbench">
         <view class="task-summary-card"><view class="summary-count"><text class="summary-number">{{tasks.length}}</text><text class="summary-unit">项</text></view><text class="summary-title">待处理任务</text><text class="summary-subtitle">数据以实际任务接口为准</text></view>
         <view class="segment-control"><button v-for="(label,index) in taskFilters" :key="label" class="segment-item" :class="taskFilter==index?'segment-item--active':''" @click="taskFilter=index">{{label}}</button></view>
-        <view v-if="filteredTasks.length>0" class="work-task-list"><button v-for="task in filteredTasks" :key="String(task.id)" class="work-task" @click="openTask(String(task.id))"><view class="task-dot" :class="'task-dot--'+taskTone(task)"></view><view class="work-task-copy"><view class="work-task-line"><view class="work-title-line"><text class="work-task-title">{{task.planName??'未命名任务'}}</text><text class="type">{{creationLabel(task)}}</text></view><text class="work-status" :class="'status--'+taskTone(task)">{{taskStatusLabel(task)}}</text></view><text class="work-description">{{task.actionHint??'查看任务要求并开始拍摄'}}</text><text class="work-meta">{{task.activityName??'AI短视频'}} · 截止 {{deadlineLabel(task.deadline)}}</text></view></button></view>
+        <view v-if="filteredTasks.length>0" class="work-task-list"><button v-for="task in filteredTasks" :key="task.id" class="work-task" @click="openTaskItem(task)"><view class="task-dot" :class="'task-dot--'+displayTaskTone(task)"></view><view class="work-task-copy"><view class="work-task-line"><view class="work-title-line"><text class="work-task-title">{{task.planName??'未命名任务'}}</text><text class="type">{{displayCreationLabel(task)}}</text></view><text class="work-status" :class="'status--'+displayTaskTone(task)">{{displayTaskStatus(task)}}</text></view><text class="work-description">{{task.actionHint??'查看任务要求并开始拍摄'}}</text><text class="work-meta">{{task.activityName??'AI短视频'}} · 截止 {{displayDeadline(task)}}</text></view></button></view>
         <view v-else class="work-empty"><text>暂无任务</text></view>
       </view>
       <view v-else-if="activeTab==3"><text class="page-title">应用</text><text class="page-subtitle">常用门店工具</text><button class="menu" @click="openTasks('ALL')"><text class="app-icon blue-bg">视</text><view><text class="menu-title">AI短视频</text><text class="copy">员工内容任务工作台</text></view><text>›</text></button><button class="menu" @click="openInventory"><text class="app-icon orange-bg">盘</text><view><text class="menu-title">库存盘点</text><text class="copy">门店物料盘点录入</text></view><text>›</text></button></view>
-      <view v-else><view class="profile"><text class="avatar">{{displayName.substring(0,1)}}</text><view><text class="profile-name">{{displayName}}</text><text class="copy">{{storeName}} · 门店员工</text></view></view><button class="menu" @click="openAuthorization"><text>三方平台授权</text><text>›</text></button><button class="menu" @click="toast('消息设置功能建设中')"><text>消息设置</text><text>›</text></button><button class="logout" @click="signOut">退出登录</button></view>
+      <view v-else><view class="profile"><text class="avatar">{{displayName.substring(0,1)}}</text><view><text class="profile-name">{{displayName}}</text><text class="copy">{{storeName}} · 门店员工</text></view></view><button class="menu" @click="openAuthorization"><text>三方平台授权</text><text>›</text></button><button class="menu" @click="openNotificationSettings"><text>消息与推送</text><text>›</text></button><button class="logout" @click="signOut">退出登录</button></view>
       <view class="screen-safe-area" :style="'height:'+safeBottom+'px'"></view>
     </scroll-view>
     <app-tab-bar :active-index="activeTab" :safe-bottom="safeBottom" @change="changeTab" />
@@ -30,6 +30,8 @@ import { logout } from '@/services/auth.uts'
 import { clearSession, getSession, getToken } from '@/repositories/session.uts'
 import { creationLabel, deadlineLabel, taskStatusLabel, taskTone } from '@/utils/content-task.uts'
 import { getWindowInsets } from '@/utils/window-insets.uts'
+import { currentPushCid } from '@/platform/push-notification.uts'
+import { disablePushDevice } from '@/services/push.uts'
 export default {
   components:{AppTabBar},
   data(){return{activeTab:0,loading:false,loadError:'',tasks:[] as ContentTask[],total:0,taskFilter:0,taskFilters:['待处理','进行中','已完成'],displayName:'同庆楼员工',storeName:'未选择门店',today:'',statusBarHeight:0,safeBottom:0}},
@@ -39,11 +41,15 @@ export default {
     filteredTasks():ContentTask[]{const category=['TODO','PROCESSING','COMPLETED'][this.taskFilter];return this.tasks.filter((t:ContentTask)=>t.category==category)},
     homeTasks():ContentTask[]{const rows=[] as ContentTask[];const limit=Math.min(3,this.tasks.length);for(let i=0;i<limit;i++)rows.push(this.tasks[i]);return rows}
   },
-  onLoad(options:UTSJSONObject){const s=getSession();if(s==null){uni.reLaunch({url:'/pages/index/index'});return};this.syncWindowInsets();const tab=Number(options['tab']??0);if(tab>=0&&tab<=4)this.activeTab=tab;this.syncStatusBar();this.displayName=s.user.displayName??s.user.username??'同庆楼员工';this.storeName=s.user.primaryStoreName??s.user.storeName??'未选择门店';const d=new Date();this.today=(d.getMonth()+1)+'月'+d.getDate()+'日';this.load(true)},
+  onLoad(options:UTSJSONObject){const s=getSession();if(s==null){uni.reLaunch({url:'/pages/index/index'});return};this.syncWindowInsets();const rawTab=options['tab'];if(typeof rawTab=='string'){if(rawTab=='1')this.activeTab=1;else if(rawTab=='2')this.activeTab=2;else if(rawTab=='3')this.activeTab=3;else if(rawTab=='4')this.activeTab=4}this.syncStatusBar();this.displayName=s.user.displayName??s.user.username??'同庆楼员工';this.storeName=s.user.primaryStoreName??s.user.storeName??'未选择门店';const d=new Date();this.today=(d.getMonth()+1)+'月'+d.getDate()+'日';this.load(true)},
   onReady(){this.syncWindowInsets();this.syncStatusBar();setTimeout(()=>{this.syncWindowInsets();this.syncStatusBar()},80)},
   onShow(){this.syncWindowInsets();this.syncStatusBar();if(this.tasks.length==0&&!this.loading)this.load(false)},
   onPullDownRefresh(){this.load(false).finally(()=>uni.stopPullDownRefresh())},
-  methods:{creationLabel,deadlineLabel,taskStatusLabel,taskTone,
+  methods:{
+    displayCreationLabel(t:ContentTask):string{return creationLabel(t)},
+    displayDeadline(t:ContentTask):string{return deadlineLabel(t.deadline)},
+    displayTaskStatus(t:ContentTask):string{return taskStatusLabel(t)},
+    displayTaskTone(t:ContentTask):string{return taskTone(t)},
     syncWindowInsets(){const insets=getWindowInsets();this.statusBarHeight=insets.statusBarHeight;this.safeBottom=insets.bottom},
     changeTab(index:number){this.activeTab=index;this.syncStatusBar()},syncStatusBar(){
       // #ifdef APP-ANDROID || APP-IOS || APP-HARMONY
@@ -51,7 +57,7 @@ export default {
       // #endif
     },
     async load(show:boolean){if(show)this.loading=true;this.loadError='';try{this.tasks=await fetchContentTasks('ALL',1,50);this.total=this.tasks.length}catch(e:any){this.tasks=[];this.total=0;if(getToken().length==0){uni.reLaunch({url:'/pages/index/index'});return}this.loadError=e.message??'任务加载失败';if(show)uni.showToast({title:this.loadError,icon:'none'})}finally{this.loading=false}},
-    openTask(id:string){uni.navigateTo({url:'/pages/content-tasks/detail?id='+id})},openTasks(category:string){uni.navigateTo({url:'/pages/content-tasks/index?category='+category})},openInventory(){uni.navigateTo({url:'/pages/inventory/index'})},openAuthorization(){uni.navigateTo({url:'/pages/platform-authorizations/index'})},toast(title:string){uni.showToast({title,icon:'none'})},signOut(){uni.showModal({title:'退出登录',content:'确定退出当前账号吗？',success:async(r)=>{if(!r.confirm)return;try{await logout()}catch(e){}clearSession();uni.reLaunch({url:'/pages/index/index'})}})}
+    openTaskItem(task:ContentTask){uni.navigateTo({url:'/pages/content-tasks/detail?id='+task.id})},openTasks(category:string){uni.navigateTo({url:'/pages/content-tasks/index?category='+category})},openInventory(){uni.navigateTo({url:'/pages/inventory/index'})},openAuthorization(){uni.navigateTo({url:'/pages/platform-authorizations/index'})},openNotificationSettings(){uni.navigateTo({url:'/pages/notification-settings/index'})},toast(title:string){uni.showToast({title,icon:'none'})},signOut(){uni.showModal({title:'退出登录',content:'确定退出当前账号吗？',success:(r)=>{if(r.confirm)this.confirmSignOut()}})},async confirmSignOut(){const cid=currentPushCid();if(cid.length>0){try{await disablePushDevice(cid)}catch(e){}}try{await logout()}catch(e){}clearSession();uni.reLaunch({url:'/pages/index/index'})}
   }
 }
 </script>

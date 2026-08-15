@@ -1,3 +1,96 @@
-<template><view class="page"><app-header title="三方平台授权"/><view class="card"><view class="logo"><text>抖</text></view><view class="main"><text class="name">抖音</text><text class="state" :class="status?.authorized?'ok':''">{{loading?'查询中…':status?.authorized?'已授权':'未授权'}}</text></view><button class="action" @click="authorize">{{status?.authorized?'重新授权':'去授权'}}</button><view v-if="status?.authorized" class="details"><text class="detail-line">OpenID：{{masked}}</text><text class="detail-line">有效期：{{status?.expiresAt??'长期有效'}}</text></view></view><text class="note">授权将在系统浏览器中完成。返回应用后，本页面会自动刷新授权状态。</text></view></template>
-<script lang="uts">import AppHeader from '@/components/app-header/app-header.uvue';import{DouyinAuthorization,getDouyinAuthorization,startDouyinAuthorization}from '@/services/platform-authorization.uts';export default{components:{AppHeader},data(){return{loading:false,status:null as DouyinAuthorization|null}},computed:{masked():string{const v=this.status?.openId??'';return v.length>10?v.substring(0,6)+'****'+v.substring(v.length-4):v}},onLoad(){this.load()},onShow(){if(this.status!=null)this.load()},methods:{async load(){this.loading=true;try{this.status=await getDouyinAuthorization()}catch(e:any){uni.showToast({title:e.message??'查询失败',icon:'none'})}finally{this.loading=false}},async authorize(){try{const r=await startDouyinAuthorization();const url=String(r['authorizationUrl']??'');if(url.length==0)throw new Error('未获取到授权地址');/* #ifdef WEB */location.href=url;/* #endif *//* #ifndef WEB */uni.openAppAuthorizeSetting({});uni.navigateTo({url:'/pages/platform-authorizations/index'});/* #endif */}catch(e:any){uni.showToast({title:e.message??'授权发起失败',icon:'none'})}}}}</script>
-<style>.page{height:100%;background:#f7f8fa}.card{margin:28rpx 24rpx;padding:28rpx;flex-direction:row;align-items:center;flex-wrap:wrap;border-radius:20rpx;background:#fff}.logo{width:82rpx;height:82rpx;margin-right:22rpx;align-items:center;justify-content:center;border-radius:18rpx;background:#111;color:#fff;font-size:32rpx}.main{flex:1}.name{font-size:28rpx;font-weight:650}.state{margin-top:8rpx;color:#86909c;font-size:21rpx}.ok{color:#00b42a}.action{height:68rpx;margin:0;padding:0 22rpx;border-width:0;border-radius:12rpx;background:#165dff;color:#fff;font-size:22rpx}.details{width:100%;margin-top:24rpx;padding-top:20rpx;border-top:1rpx solid #eef0f3;color:#657184;font-size:21rpx}.detail-line{margin-top:8rpx}.note{margin:0 32rpx;color:#86909c;font-size:21rpx;line-height:34rpx}</style>
+<template>
+  <view class="page">
+    <app-header title="三方平台授权" />
+    <scroll-view class="content" scroll-y>
+      <view class="card">
+        <view class="logo"><text>抖</text></view>
+        <view class="main">
+          <text class="name">抖音</text>
+          <text class="state" :class="status?.authorized ? 'ok' : ''">{{ loading ? '查询中…' : status?.authorized ? '已授权' : '未授权' }}</text>
+        </view>
+        <button class="action" :disabled="authorizing" @click="authorize">{{ authorizing ? '正在发起…' : status?.authorized ? '重新授权' : '去授权' }}</button>
+        <view v-if="status?.authorized" class="details">
+          <text class="detail-line">OpenID：{{ masked }}</text>
+          <text class="detail-line">更新时间：{{ status?.expiresAt ?? '暂未记录' }}</text>
+        </view>
+      </view>
+
+      <view class="trial-card">
+        <text class="section-title">能力试用</text>
+        <text class="section-copy">服务端已接入抖音官方 OpenAPI SDK。先检测配置，再完成账号授权；业务接口调用时由服务端注入对应 Token。</text>
+        <button class="trial-button trial-button--primary" :disabled="authorizing" @click="authorize">试用账号授权</button>
+        <button class="trial-button" :disabled="loading" @click="load">刷新授权状态</button>
+        <button class="trial-button" :disabled="diagnosing" @click="diagnose">{{ diagnosing ? '正在检测…' : '检测 SDK 配置' }}</button>
+        <view v-if="diagnostic != null" class="diagnostic" :class="diagnostic.sdkReady ? 'diagnostic--ok' : 'diagnostic--warning'">
+          <text class="diagnostic-title">SDK {{ diagnostic.sdkVersion }} · {{ diagnostic.sdkReady ? '可用' : '待配置' }}</text>
+          <text class="diagnostic-copy">{{ diagnostic.message }}</text>
+        </view>
+      </view>
+
+      <text class="note">授权会在系统浏览器中完成。返回应用后，本页会自动刷新；Client Secret 与 Token 始终只保存在服务端。</text>
+    </scroll-view>
+  </view>
+</template>
+
+<script lang="uts">
+import AppHeader from '@/components/app-header/app-header.uvue'
+import { DouyinAuthorization, DouyinSdkDiagnostic, diagnoseDouyinSdk, getDouyinAuthorization, startDouyinAuthorization } from '@/services/platform-authorization.uts'
+
+export default {
+  components: { AppHeader },
+  data() {
+    return {
+      loading: false,
+      authorizing: false,
+      diagnosing: false,
+      status: null as DouyinAuthorization | null,
+      diagnostic: null as DouyinSdkDiagnostic | null
+    }
+  },
+  computed: {
+    masked(): string {
+      const value = this.status?.openId ?? ''
+      return value.length > 10 ? value.substring(0, 6) + '****' + value.substring(value.length - 4) : value
+    }
+  },
+  onLoad() { this.load() },
+  onShow() { if (this.status != null) this.load() },
+  methods: {
+    async load() {
+      if (this.loading) return
+      this.loading = true
+      try { this.status = await getDouyinAuthorization() }
+      catch (error: any) { uni.showToast({ title: error.message ?? '授权状态查询失败，请稍后重试', icon: 'none' }) }
+      finally { this.loading = false }
+    },
+    async diagnose() {
+      if (this.diagnosing) return
+      this.diagnosing = true
+      try { this.diagnostic = await diagnoseDouyinSdk() }
+      catch (error: any) { uni.showToast({ title: error.message ?? 'SDK 检测失败，请稍后重试', icon: 'none' }) }
+      finally { this.diagnosing = false }
+    },
+    async authorize() {
+      if (this.authorizing) return
+      this.authorizing = true
+      try {
+        const result = await startDouyinAuthorization()
+        const rawUrl = result['authorizationUrl']
+        const url = typeof rawUrl == 'string' ? rawUrl : ''
+        if (url.length == 0) { uni.showToast({ title: '未获取到授权地址', icon: 'none' }); return }
+        /* #ifdef WEB */
+        location.href = url
+        /* #endif */
+        /* #ifndef WEB */
+        uni.setClipboardData({ data: url, success: () => { uni.showModal({ title: '授权地址已复制', content: '请粘贴到系统浏览器完成授权，返回 App 后页面会自动刷新。', showCancel: false }) } })
+        /* #endif */
+      } catch (error: any) { uni.showToast({ title: error.message ?? '授权发起失败，请检查抖音应用配置', icon: 'none' }) }
+      finally { this.authorizing = false }
+    }
+  }
+}
+</script>
+
+<style>
+.page{height:100%;background:#f7f8fa}.content{flex:1}.card,.trial-card{margin:28rpx 24rpx 0;padding:28rpx;border-radius:20rpx;background:#fff}.card{flex-direction:row;align-items:center;flex-wrap:wrap}.logo{width:82rpx;height:82rpx;margin-right:22rpx;align-items:center;justify-content:center;border-radius:18rpx;background:#111;color:#fff;font-size:32rpx}.main{flex:1}.name{font-size:28rpx;font-weight:650}.state{margin-top:8rpx;color:#86909c;font-size:21rpx}.ok{color:#00b42a}.action{height:72rpx;margin:0;padding:0 24rpx;border-width:0;border-radius:12rpx;background:#165dff;color:#fff;font-size:22rpx}.action:disabled,.trial-button:disabled{opacity:.55}.details{width:100%;margin-top:24rpx;padding-top:20rpx;border-top:1rpx solid #eef0f3;color:#657184;font-size:21rpx}.detail-line{margin-top:8rpx}.section-title{font-size:28rpx;font-weight:650}.section-copy{margin-top:12rpx;color:#657184;font-size:22rpx;line-height:36rpx}.trial-button{width:100%;height:88rpx;margin:18rpx 0 0;border:1rpx solid #c9cdd4;border-radius:12rpx;background:#fff;color:#1d2129;font-size:24rpx;line-height:88rpx}.trial-button--primary{border-color:#165dff;background:#165dff;color:#fff}.diagnostic{margin-top:22rpx;padding:22rpx;border-radius:12rpx}.diagnostic--ok{background:#e8ffea}.diagnostic--warning{background:#fff7e8}.diagnostic-title{font-size:23rpx;font-weight:650}.diagnostic-copy{margin-top:8rpx;color:#4e5969;font-size:21rpx;line-height:34rpx}.note{margin:24rpx 32rpx 48rpx;color:#86909c;font-size:21rpx;line-height:34rpx}
+</style>

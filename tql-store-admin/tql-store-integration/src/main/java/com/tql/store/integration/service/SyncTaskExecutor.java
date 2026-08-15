@@ -49,7 +49,8 @@ public class SyncTaskExecutor {
                     rs.getString("data_type"),
                     rs.getString("sync_mode"),
                     rs.getDate("range_start") == null ? null : rs.getDate("range_start").toLocalDate(),
-                    rs.getDate("range_end") == null ? null : rs.getDate("range_end").toLocalDate()
+                    rs.getDate("range_end") == null ? null : rs.getDate("range_end").toLocalDate(),
+                    taskStoreIds(taskId, tenantId)
             ), taskId, tenantId);
             if (context == null) {
                 throw new IllegalStateException("同步任务不存在");
@@ -81,6 +82,13 @@ public class SyncTaskExecutor {
                     """, message, taskId, tenantId);
             addLog(tenantId, taskId, "ERROR", "FAILED", message, ex.getClass().getSimpleName());
         }
+    }
+
+    private List<Long> taskStoreIds(Long taskId, Long tenantId) {
+        return jdbcTemplate.query("""
+                SELECT system_store_id FROM integration_sync_task_store
+                WHERE tenant_id=? AND task_id=? ORDER BY system_store_id
+                """, (rs, rowNum) -> rs.getLong("system_store_id"), tenantId, taskId);
     }
 
     private void addLog(
